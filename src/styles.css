@@ -1,0 +1,163 @@
+/* Telegram прокидывает свои цвета как CSS-переменные.
+   Указываем fallback-значения на случай запуска вне Telegram (в браузере). */
+:root {
+  --tg-bg:       var(--tg-theme-bg-color, #ffffff);
+  --tg-text:     var(--tg-theme-text-color, #0f1419);
+  --tg-hint:     var(--tg-theme-hint-color, #707579);
+  --tg-link:     var(--tg-theme-link-color, #2481cc);
+  --tg-button:   var(--tg-theme-button-color, #2481cc);
+  --tg-btn-txt:  var(--tg-theme-button-text-color, #ffffff);
+  --tg-second:   var(--tg-theme-secondary-bg-color, #f4f4f5);
+
+  --accent-1: #7F77DD;
+  --accent-2: #1D9E75;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 14px;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body, #root { height: 100%; margin: 0; padding: 0; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--tg-bg);
+  color: var(--tg-text);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+h1, h2, h3 { margin: 0; font-weight: 600; }
+p, ul { margin: 0; }
+
+.screen {
+  min-height: 100vh;
+  padding: 24px 20px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ============ Welcome ============ */
+.welcome { align-items: center; text-align: center; justify-content: center; gap: 0; }
+.welcome-logo  { margin-bottom: 16px; }
+.welcome-title { font-size: 28px; margin-bottom: 4px; }
+.welcome-tag   { color: var(--tg-hint); margin-bottom: 28px; }
+.features {
+  list-style: none;
+  padding: 0;
+  width: 100%;
+  max-width: 320px;
+  margin-bottom: 24px;
+}
+.features li {
+  padding: 12px 16px;
+  margin-bottom: 8px;
+  background: var(--tg-second);
+  border-radius: var(--radius-md);
+  text-align: left;
+  font-size: 14px;
+}
+
+/* ============ Survey ============ */
+.survey { gap: 24px; }
+
+.progress-label { font-size: 13px; color: var(--tg-hint); margin-bottom: 8px; }
+.progress-track { height: 4px; background: var(--tg-second); border-radius: 2px; overflow: hidden; }
+.progress-fill  { height: 100%; background: var(--tg-button); border-radius: 2px; transition: width .3s ease; }
+
+.question { font-size: 22px; margin-bottom: 20px; }
+
+.options { display: flex; flex-direction: column; gap: 10px; }
+.option {
+  padding: 16px;
+  background: var(--tg-second);
+  border: 2px solid transparent;
+  border-radius: var(--radius-md);
+  font: inherit;
+  color: var(--tg-text);
+  text-align: left;
+  cursor: pointer;
+  transition: transform .1s, border-color .15s;
+}
+.option:active { transform: scale(0.98); }
+.option-selected { border-color: var(--tg-button); }
+
+/* ============ Loading ============ */
+.loading { align-items: center; justify-content: center; text-align: center; }
+.loading-title { margin-top: 24px; font-size: 16px; font-weight: 500; }
+.loading-sub   { font-size: 13px; color: var(--tg-hint); margin-top: 4px; }
+
+.loader { position: relative; width: 110px; height: 110px; }
+.ring {
+  position: absolute; inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--accent-1);
+  opacity: 0;
+  animation: ring-pulse 2.1s ease-out infinite;
+}
+.ring-2 { animation-delay: .7s; }
+.ring-3 { animation-delay: 1.4s; }
+@keyframes ring-pulse {
+  0%   { transform: scale(0.35); opacity: 0.8; }
+  100% { transform: scale(1.25); opacity: 0;   }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ring { animation: none; opacity: 0.4; }
+}
+
+/* ============ Error ============ */
+.error { align-items: center; justify-content: center; text-align: center; }
+.error-title { font-size: 18px; font-weight: 600; margin-bottom: 8px; }
+.error-msg   { color: var(--tg-hint); margin-bottom: 20px; }
+
+/* ============ Results ============ */
+.results { padding-bottom: 80px; }
+.eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--tg-hint);
+  margin-bottom: 6px;
+  font-weight: 500;
+}
+.eyebrow-spaced { margin-top: 28px; }
+.profile { font-size: 18px; font-weight: 500; margin-bottom: 4px; }
+
+.cards { display: flex; flex-direction: column; gap: 12px; }
+
+.perfume-card {
+  padding: 16px;
+  background: var(--tg-second);
+  border-radius: var(--radius-lg);
+}
+.perfume-name  { font-size: 17px; }
+.perfume-brand { color: var(--tg-hint); font-size: 13px; margin: 2px 0 12px; }
+
+.notes { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.note {
+  font-size: 12px;
+  padding: 4px 10px;
+  background: var(--tg-bg);
+  border-radius: 99px;
+}
+.reason { font-size: 14px; }
+
+/* ============ Fallback кнопка (для теста в браузере вне Telegram) ============ */
+.btn-fallback {
+  margin-top: 24px;
+  padding: 14px;
+  background: var(--tg-button);
+  color: var(--tg-btn-txt);
+  border: none;
+  border-radius: var(--radius-md);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  width: 100%;
+  max-width: 320px;
+  align-self: center;
+}
+.btn-fallback:active { opacity: 0.85; }

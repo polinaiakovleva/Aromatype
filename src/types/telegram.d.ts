@@ -1,0 +1,28 @@
+// Минимальные типы для Telegram WebApp API.
+// Покрывают только то, что используется в проекте.
+// Когда перейдём на @telegram-apps/sdk — этот файл удалим.
+
+interface TelegramButton {
+  setText(text: string): void
+  show(): void
+  hide(): void
+  onClick(callback: () => void): void
+  offClick(callback: () => void): void
+}
+
+interface TelegramWebApp {
+  ready(): void
+  expand(): void
+  setHeaderColor(color: 'bg_color' | 'secondary_bg_color' | `#${string}`): void
+  initData: string
+  initDataUnsafe: Record<string, unknown>
+  MainButton: TelegramButton
+  BackButton: TelegramButton
+  themeParams: Record<string, string>
+}
+
+interface Window {
+  Telegram?: {
+    WebApp: TelegramWebApp
+  }
+}
