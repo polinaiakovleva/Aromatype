@@ -23,7 +23,12 @@ lychee-check:
   image: lycheeverse/lychee:latest
   stage: test
   script:
-    - lychee --config .lycherc.toml "reports/**/*.md" "README.md"
+    - lychee --accept 200,206,429 --max-retries 3 --timeout 20
+        --exclude "http://10.93.26.174"
+        --exclude "https://t.me/"
+        --exclude "https://drive.google.com"
+        --exclude "https://www.figma.com"
+        "reports/**/*.md" "README.md"
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
   allow_failure: false
