@@ -1,16 +1,17 @@
 package domain
 
 type SurveyInput struct {
-	Lifestyle string
-	Mood      string
+	Gender    string
 	Occasion  string
 	Season    string
+	Mood      string
 	Intensity string
+	Families  []string
 }
 
 func (s SurveyInput) Validate() error {
-	if s.Lifestyle == "" || s.Mood == "" || s.Occasion == "" ||
-		s.Season == "" || s.Intensity == "" {
+	if s.Gender == "" || s.Occasion == "" || s.Season == "" ||
+		s.Mood == "" || s.Intensity == "" || len(s.Families) == 0 {
 		return ErrIncompleteSurvey
 	}
 	return nil
