@@ -1,4 +1,4 @@
-aromatype.duckdns.org {
+:80 {
     handle /api/* {
         reverse_proxy server:8080
     }

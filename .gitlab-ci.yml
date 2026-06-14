@@ -17,3 +17,12 @@ build:
     paths:
       - dist/
     expire_in: 1 week
+
+lychee-check:
+  image: lycheeverse/lychee:latest
+  stage: test
+  script:
+    - lychee --config .lycherc.toml "reports/**/*.md" "README.md"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+  allow_failure: false

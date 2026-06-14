@@ -1,0 +1,13 @@
+accept = [200, 206, 429]
+
+exclude = [
+  "http://10.93.26.174",
+  "https://t.me/",
+  "https://drive.google.com",
+  "https://www.figma.com",
+]
+
+max_retries = 3
+timeout = 20
+threads = 5
+include_verbatim = true
