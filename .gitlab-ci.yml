@@ -2,6 +2,7 @@ image: node:20-alpine
 
 stages:
   - build
+  - test
 
 cache:
   key: ${CI_COMMIT_REF_SLUG}
