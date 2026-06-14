@@ -20,7 +20,9 @@ build:
     expire_in: 1 week
 
 lychee-check:
-  image: lycheeverse/lychee:latest
+  image:
+    name: lycheeverse/lychee:latest
+    entrypoint: [""]
   stage: test
   script:
     - lychee --accept 200,206,429 --max-retries 3 --timeout 20
