@@ -8,14 +8,23 @@
 
 ## Table of contents
 
-1. [User Stories](#user-stories)
-2. [Prototype and Interface Artifacts](#prototype-and-interface-artifacts)
-3. [MVP v0](#mvp-v0)
-4. [Repository Process](#repository-process)
-5. [Customer Meeting](#customer-meeting)
-6. [Analysis](#analysis)
-7. [LLM Report](#llm-report)
-8. [Coverage](#coverage)
+- [AromaType — Week 2 Report](#aromatype--week-2-report)
+  - [Table of contents](#table-of-contents)
+  - [User Stories](#user-stories)
+  - [Prototype and Interface Artifacts](#prototype-and-interface-artifacts)
+    - [Prototype screenshots](#prototype-screenshots)
+  - [MVP v0](#mvp-v0)
+    - [MVP v0 screenshot](#mvp-v0-screenshot)
+  - [Repository Process](#repository-process)
+    - [Protected default branch](#protected-default-branch)
+    - [PR/MR workflow](#prmr-workflow)
+    - [Lychee link checking](#lychee-link-checking)
+  - [Customer Meeting](#customer-meeting)
+  - [Analysis](#analysis)
+  - [LLM Report](#llm-report)
+  - [Coverage](#coverage)
+    - [Prototype coverage](#prototype-coverage)
+    - [MVP v0 coverage](#mvp-v0-coverage)
 
 ---
 
@@ -37,9 +46,9 @@
 
 ### Prototype screenshots
 
-![Survey welcome screen](./images/prototype-welcome.png)
-![Survey question screen](./images/prototype-question.png)
-![Recommendation results screen](./images/prototype-results.png)
+![Survey welcome screen](./screens/telegram-cloud-photo-size-2-5294505756466026761-y.jpg)
+![Survey question screen](./screens/prototype-question.jpg)
+![Recommendation results screen](./screens/prototype-results.jpg)
 
 ---
 
@@ -58,7 +67,7 @@
 
 ### MVP v0 screenshot
 
-![MVP v0 running in Telegram](./images/mvp-v0-telegram.png)
+![MVP v0 running in Telegram](./screens/telegram-cloud-photo-size-2-5294505756466026761-y.jpg)
 
 ---
 
@@ -66,7 +75,7 @@
 
 ### Protected default branch
 
-![Protected branch settings](./images/protected-branch.png)
+![Protected branch settings]()
 
 ### PR/MR workflow
 
@@ -78,7 +87,7 @@ Example reviewed MRs from Week 2:
 |----|-------|---------|
 | [!6](https://gitlab.pg.innopolis.university/n.ionov/aromatype/-/merge_requests/6) | Fix backend | @n.ionov |
 
-![Example reviewed MR](./images/pr-example.png)
+![Example reviewed MR](./screens/pr-example.png)
 
 ### Lychee link checking
 
@@ -89,7 +98,7 @@ Latest passing run: [Pipeline #46046](https://gitlab.pg.innopolis.university/n.i
 
 | Excluded URL | Reason | Manually verified |
 |-------------|--------|------------------|
-| http://10.93.26.174 | University internal network — accessible to TA on campus | ✅ Yes |
+| http://10.93.26.174 | University internal network — accessible to TA | ✅ Yes |
 
 ---
 
