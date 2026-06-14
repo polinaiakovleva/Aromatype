@@ -30,6 +30,7 @@ lychee-check:
         --exclude "https://t.me/"
         --exclude "https://drive.google.com"
         --exclude "https://www.figma.com"
+        --exclude "https://gitlab.pg.innopolis.university"
         "reports/**/*.md" "README.md"
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
