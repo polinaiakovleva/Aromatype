@@ -1,22 +1,25 @@
-import type { Perfume } from '../types/api'
+import type { Recommendation } from '../types/api'
 
 interface PerfumeCardProps {
-  perfume: Perfume
+  recommendation: Recommendation
 }
 
-export default function PerfumeCard({ perfume }: PerfumeCardProps) {
+export default function PerfumeCard({ recommendation }: PerfumeCardProps) {
+  const { perfume, reason } = recommendation
+  const notes = [...perfume.notes_top, ...perfume.notes_middle, ...perfume.notes_base]
+
   return (
     <div className="perfume-card">
       <h3 className="perfume-name">{perfume.name}</h3>
       <p className="perfume-brand">{perfume.brand}</p>
 
       <div className="notes">
-        {perfume.notes.map(note => (
+        {notes.map(note => (
           <span key={note} className="note">{note}</span>
         ))}
       </div>
 
-      <p className="reason">{perfume.reason}</p>
+      <p className="reason">{reason}</p>
     </div>
   )
 }

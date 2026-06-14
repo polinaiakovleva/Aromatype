@@ -46,7 +46,7 @@ export default function Results() {
       <p className="eyebrow eyebrow-spaced">Рекомендации</p>
       <div className="cards">
         {recommendations.map(item => (
-          <PerfumeCard key={item.id} perfume={item} />
+          <PerfumeCard key={item.perfume.id} recommendation={item} />
         ))}
       </div>
 

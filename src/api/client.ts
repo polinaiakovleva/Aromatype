@@ -1,8 +1,8 @@
 import { ApiError } from '../types/api'
 import { mockSurvey } from './mocks/survey'
 
-const USE_MOCK = true
-const BASE_URL = '/api'
+const USE_MOCK = false
+const BASE_URL = '/api/v1'
 
 type MockHandler = (path: string, options: RequestInit) => Promise<unknown>
 

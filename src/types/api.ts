@@ -18,13 +18,24 @@ export interface Perfume {
   id: number
   name: string
   brand: string
-  notes: string[]
+  image_url: string
+  description: string
+  gender: string
+  price: number
+  accords: string[]
+  notes_top: string[]
+  notes_middle: string[]
+  notes_base: string[]
+}
+
+export interface Recommendation {
+  perfume: Perfume
   reason: string
 }
 
 export interface SurveyResponse {
   profile: string
-  recommendations: Perfume[]
+  recommendations: Recommendation[]
 }
 
 // Кастомная ошибка с HTTP-статусом

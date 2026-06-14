@@ -9,24 +9,15 @@ export async function mockSurvey(answers: Partial<SurveyAnswers>): Promise<Surve
     profile,
     recommendations: [
       {
-        id: 1,
-        name: 'Acqua di Parma Colonia',
-        brand: 'Acqua di Parma',
-        notes: ['Цитрус', 'Лаванда', 'Розмарин'],
+        perfume: { id: 1, name: 'Acqua di Parma Colonia', brand: 'Acqua di Parma', image_url: '', description: '', gender: 'унисекс', price: 0, accords: ['цитрусовый'], notes_top: ['цитрус'], notes_middle: ['лаванда'], notes_base: ['розмарин'] },
         reason: 'Свежий и универсальный — подходит для активного дневного ритма.',
       },
       {
-        id: 2,
-        name: 'Chanel Chance Eau Fraîche',
-        brand: 'Chanel',
-        notes: ['Цитрус', 'Жасмин', 'Тик'],
+        perfume: { id: 2, name: 'Chance Eau Fraîche', brand: 'Chanel', image_url: '', description: '', gender: 'женский', price: 0, accords: ['свежий'], notes_top: ['цитрус'], notes_middle: ['жасмин'], notes_base: ['мускус'] },
         reason: 'Лёгкая нежность с характером — для весны и переменчивого настроения.',
       },
       {
-        id: 3,
-        name: 'Hermès Un Jardin sur le Nil',
-        brand: 'Hermès',
-        notes: ['Зелёный мандарин', 'Лотос', 'Манго'],
+        perfume: { id: 3, name: 'Un Jardin sur le Nil', brand: 'Hermès', image_url: '', description: '', gender: 'унисекс', price: 0, accords: ['зелёный'], notes_top: ['мандарин'], notes_middle: ['лотос'], notes_base: ['манго'] },
         reason: 'Освежающий и необычный — спутник для дневных событий.',
       },
     ],
