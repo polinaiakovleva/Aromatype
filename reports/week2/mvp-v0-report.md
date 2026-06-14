@@ -12,7 +12,7 @@ The deployed foundation includes:
 - **OpenRouter API (GPT-4o mini)** integrated for live scent profile generation — responses are real LLM output, not hardcoded
 - PostgreSQL database with the fragrance table schema and initial seed data
 
-The UI is a placeholder welcome screen with navigation to a survey stub. The multi-step survey UI and styled recommendation cards are planned for MVP v1. The application design has been produced in Figma and is pending customer approval.
+The UI is a placeholder welcome screen with navigation to a survey stub. The multi-step survey UI and styled recommendation cards are planned for MVP v1. The application design has been produced in Figma and shared with the customer for review.
 
 ---
 
@@ -50,7 +50,7 @@ The video is under 2 minutes and demonstrates:
 | US-04: Receive recommendations | Backend returns LLM-generated recommendation payload matched against DB |
 | US-05: Plain-language explanation | LLM prompt instructs plain-language rationale; included in response output |
 
-The Figma prototype ([link](https://www.figma.com/deck/UBJ8fZfuRRGrLUgQ451sFI/Untitled?node-id=5-157)) communicates the intended MVP v1 user experience and is pending customer approval. MVP v0 uses the same React + Tailwind stack as the prototype.
+The Figma prototype ([link](https://www.figma.com/deck/UBJ8fZfuRRGrLUgQ451sFI/Untitled?node-id=5-157)) communicates the intended MVP v1 user experience and has been shared with the customer for review. MVP v0 uses the same React + Tailwind stack as the prototype.
 
 ---
 
@@ -61,7 +61,6 @@ The Figma prototype ([link](https://www.figma.com/deck/UBJ8fZfuRRGrLUgQ451sFI/Un
 | Survey UI | Placeholder welcome screen; multi-step question flow planned for MVP v1 |
 | Fragrance matching | LLM output used directly; full DB-based matching logic planned for MVP v1 |
 | Recommendation cards | Not yet styled; raw JSON output only |
-| Design approval | Figma design produced; awaiting customer confirmation |
 
 ---
 

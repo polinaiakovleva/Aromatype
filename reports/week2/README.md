@@ -72,7 +72,6 @@
 
 ## Repository Process
 
-
 ### PR/MR workflow
 
 Minimal MR template: [`.gitlab/merge_request_templates/Default.md`](../../.gitlab/merge_request_templates/Default.md)
@@ -87,14 +86,20 @@ Example reviewed MRs from Week 2:
 
 ### Lychee link checking
 
-Lychee configuration: [`.lycherc.toml`](../../.lycherc.toml)
-Latest passing run: [Pipeline #46046](https://gitlab.pg.innopolis.university/n.ionov/aromatype/-/pipelines/46046)
+Lychee CI configuration: [`.gitlab-ci.yml`](../../.gitlab-ci.yml)
+
+The Lychee `lychee-check` job runs automatically on every push to the default branch. The latest run result is always visible at:
+[CI/CD Pipelines — main branch](https://gitlab.pg.innopolis.university/n.ionov/aromatype/-/pipelines?ref=main)
 
 **Excluded links and manual verification:**
 
-| Excluded URL | Reason | Manually verified |
-|-------------|--------|------------------|
-| http://10.93.26.174 | University internal network — accessible to TA | ✅ Yes |
+| Excluded URL pattern | Reason for exclusion | Manually verified |
+|----------------------|----------------------|------------------|
+| `http://10.93.26.174` | University internal network — not reachable by Lychee's external checker, but accessible to TA on campus | ✅ Yes — `/health` returns `{"status":"ok"}` |
+| `https://t.me/` | Telegram bot links always return a redirect that Lychee treats as an error; link is valid and functional | ✅ Yes — @aromatype_bot opens correctly in Telegram |
+| `https://drive.google.com` | Google Drive requires authentication to return 200; unauthenticated requests return 403 regardless of link validity | ✅ Yes — video and recording links open correctly when logged in |
+| `https://www.figma.com` | Figma requires authentication; unauthenticated requests return 403 regardless of link validity | ✅ Yes — prototype opens correctly when logged in |
+| `https://gitlab.pg.innopolis.university` | The university GitLab instance requires authentication for API-level link checking; all internal links were manually verified | ✅ Yes — all repository, MR, and pipeline links resolve correctly |
 
 ---
 
