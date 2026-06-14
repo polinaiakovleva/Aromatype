@@ -16,7 +16,6 @@
   - [MVP v0](#mvp-v0)
     - [MVP v0 screenshot](#mvp-v0-screenshot)
   - [Repository Process](#repository-process)
-    - [Protected default branch](#protected-default-branch)
     - [PR/MR workflow](#prmr-workflow)
     - [Lychee link checking](#lychee-link-checking)
   - [Customer Meeting](#customer-meeting)
@@ -73,9 +72,6 @@
 
 ## Repository Process
 
-### Protected default branch
-
-![Protected branch settings]()
 
 ### PR/MR workflow
 
