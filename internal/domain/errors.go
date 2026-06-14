@@ -1,0 +1,17 @@
+package domain
+
+import "errors"
+
+var (
+	ErrPerfumeNotFound = errors.New("perfume not found")
+
+	ErrInvalidGender = errors.New("invalid gender")
+
+	ErrIncompleteSurvey = errors.New("survey is incomplete")
+
+	ErrNotInCart = errors.New("perfume not in cart")
+
+	ErrNotInFavorites = errors.New("perfume not in favorites")
+
+	ErrUnauthorized = errors.New("unauthorized")
+)

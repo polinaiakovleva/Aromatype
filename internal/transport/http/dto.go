@@ -1,0 +1,55 @@
+package http
+
+type PerfumeDTO struct {
+	ID          int      `json:"id"`
+	Name        string   `json:"name"`
+	Brand       string   `json:"brand"`
+	ImageURL    string   `json:"image_url"`
+	Description string   `json:"description"`
+	Gender      string   `json:"gender"`
+	Price       int      `json:"price"`
+	Accords     []string `json:"accords"`
+	NotesTop    []string `json:"notes_top"`
+	NotesMiddle []string `json:"notes_middle"`
+	NotesBase   []string `json:"notes_base"`
+}
+
+type PerfumeInputDTO struct {
+	Name        string   `json:"name"`
+	Brand       string   `json:"brand"`
+	ImageURL    string   `json:"image_url"`
+	Description string   `json:"description"`
+	Gender      string   `json:"gender"`
+	Price       int      `json:"price"`
+	Accords     []string `json:"accords"`
+	NotesTop    []string `json:"notes_top"`
+	NotesMiddle []string `json:"notes_middle"`
+	NotesBase   []string `json:"notes_base"`
+}
+
+type SurveyRequestDTO struct {
+	Lifestyle string `json:"lifestyle"`
+	Mood      string `json:"mood"`
+	Occasion  string `json:"occasion"`
+	Season    string `json:"season"`
+	Intensity string `json:"intensity"`
+}
+
+type RecommendationDTO struct {
+	Perfume PerfumeDTO `json:"perfume"`
+	Reason  string     `json:"reason"`
+}
+
+type SurveyResponseDTO struct {
+	Profile         string              `json:"profile"`
+	Recommendations []RecommendationDTO `json:"recommendations"`
+}
+
+type CartItemDTO struct {
+	PerfumeID int `json:"perfume_id"`
+	Quantity  int `json:"quantity"`
+}
+
+type PerfumeIDRequestDTO struct {
+	PerfumeID int `json:"perfume_id"`
+}
