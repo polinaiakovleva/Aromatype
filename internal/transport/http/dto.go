@@ -28,11 +28,12 @@ type PerfumeInputDTO struct {
 }
 
 type SurveyRequestDTO struct {
-	Lifestyle string `json:"lifestyle"`
-	Mood      string `json:"mood"`
-	Occasion  string `json:"occasion"`
-	Season    string `json:"season"`
-	Intensity string `json:"intensity"`
+	Gender    string   `json:"gender"`
+	Occasion  string   `json:"occasion"`
+	Season    string   `json:"season"`
+	Mood      string   `json:"mood"`
+	Intensity string   `json:"intensity"`
+	Families  []string `json:"families"`
 }
 
 type RecommendationDTO struct {

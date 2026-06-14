@@ -26,11 +26,12 @@ func (h *RecommendationHandler) Survey(c *gin.Context) {
 	}
 
 	survey := domain.SurveyInput{
-		Lifestyle: req.Lifestyle,
-		Mood:      req.Mood,
+		Gender:    req.Gender,
 		Occasion:  req.Occasion,
 		Season:    req.Season,
+		Mood:      req.Mood,
 		Intensity: req.Intensity,
+		Families:  req.Families,
 	}
 
 	profile, err := h.recommendations.Recommend(c.Request.Context(), survey)
