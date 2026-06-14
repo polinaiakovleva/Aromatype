@@ -2,16 +2,16 @@
 // Этот файл — точка истины для общения с бэком.
 
 export interface SurveyAnswers {
-  lifestyle: string
-  mood: string
+  gender: string
   occasion: string
   season: string
+  mood: string
   intensity: string
+  families: string[]
 }
 
-// Промежуточное состояние во время прохождения опроса
 export type SurveyDraft = {
-  [K in keyof SurveyAnswers]: string | null
+  [K in keyof SurveyAnswers]: K extends 'families' ? string[] | null : string | null
 }
 
 export interface Perfume {
