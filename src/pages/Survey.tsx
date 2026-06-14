@@ -21,13 +21,28 @@ export default function Survey() {
   useBackButton(handleBack)
 
   function handleSelect(value: string): void {
-    const newAnswers: SurveyDraft = { ...answers, [step.key]: value }
-    setAnswers(newAnswers)
+    if (step.multi) {
+      const current = (answers[step.key] as string[] | null) ?? []
+      const updated = current.includes(value)
+        ? current.filter(v => v !== value)
+        : [...current, value]
+      setAnswers({ ...answers, [step.key]: updated })
+    } else {
+      const newAnswers: SurveyDraft = { ...answers, [step.key]: value }
+      setAnswers(newAnswers)
+      if (currentStep < STEPS.length - 1) {
+        setCurrentStep(prev => prev + 1)
+      } else {
+        navigate('/loading', { state: { answers: newAnswers as SurveyAnswers } })
+      }
+    }
+  }
 
+  function handleConfirm(): void {
+    const newAnswers = { ...answers }
     if (currentStep < STEPS.length - 1) {
       setCurrentStep(prev => prev + 1)
     } else {
-      // На последнем шаге все поля заполнены
       navigate('/loading', { state: { answers: newAnswers as SurveyAnswers } })
     }
   }
@@ -39,7 +54,9 @@ export default function Survey() {
         question={step.question}
         options={step.options}
         selected={answers[step.key]}
+        multi={step.multi}
         onSelect={handleSelect}
+        onConfirm={handleConfirm}
       />
     </div>
   )
