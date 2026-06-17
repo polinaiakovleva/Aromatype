@@ -7,16 +7,19 @@ stages:
 cache:
   key: ${CI_COMMIT_REF_SLUG}
   paths:
-    - node_modules/
+    - frontend/node_modules/
 
 build:
   stage: build
+  before_script:
+    - npm install -g pnpm
   script:
-    - npm ci
-    - npm run build
+    - cd frontend
+    - pnpm install --frozen-lockfile
+    - pnpm run build
   artifacts:
     paths:
-      - dist/
+      - frontend/dist/
     expire_in: 1 week
 
 lychee-check:
