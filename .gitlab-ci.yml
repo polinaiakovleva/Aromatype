@@ -7,16 +7,19 @@ stages:
 cache:
   key: ${CI_COMMIT_REF_SLUG}
   paths:
-    - node_modules/
+    - frontend/node_modules/
 
 build:
   stage: build
+  before_script:
+    - npm install -g pnpm
   script:
-    - npm ci
-    - npm run build
+    - cd frontend
+    - pnpm install --frozen-lockfile
+    - pnpm run build
   artifacts:
     paths:
-      - dist/
+      - frontend/dist/
     expire_in: 1 week
 
 lychee-check:
@@ -25,13 +28,7 @@ lychee-check:
     entrypoint: [""]
   stage: test
   script:
-    - lychee --accept 200,206,429 --max-retries 3 --timeout 20
-        --exclude "http://10.93.26.174"
-        --exclude "https://t.me/"
-        --exclude "https://drive.google.com"
-        --exclude "https://www.figma.com"
-        --exclude "https://gitlab.pg.innopolis.university"
-        "reports/**/*.md" "README.md"
+    - lychee --config .lycherc.toml "reports/**/*.md" "README.md"
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
   allow_failure: false
