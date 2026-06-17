@@ -1,15 +1,16 @@
 package main
 
 import (
-	"context"
-	"log"
-
 	"aromatype/internal/config"
 	"aromatype/internal/infrastructure/llm"
 	"aromatype/internal/infrastructure/postgres"
 	"aromatype/internal/infrastructure/telegram"
 	transport "aromatype/internal/transport/http"
 	"aromatype/internal/usecase"
+	"context"
+	"log"
+	"net/http"
+	"time"
 )
 
 func main() {
@@ -45,10 +46,16 @@ func main() {
 		AdminSecret:    cfg.AdminSecret,
 	}
 
-
 	r := transport.NewRouter(handlers)
+	srv := &http.Server{
+		Addr:         ":" + cfg.Port,
+		Handler:      r,
+		ReadTimeout:  15 * time.Second,
+		WriteTimeout: 130 * time.Second,
+		IdleTimeout:  60 * time.Second,
+	}
 	log.Printf("Сервер запущен на :%s", cfg.Port)
-	if err := r.Run(":" + cfg.Port); err != nil {
+	if err := srv.ListenAndServe(); err != nil {
 		log.Fatal(err)
 	}
 }

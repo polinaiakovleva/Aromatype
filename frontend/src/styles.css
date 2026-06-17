@@ -6,6 +6,7 @@
   --tg-hint:     var(--tg-theme-hint-color, #707579);
   --tg-link:     var(--tg-theme-link-color, #2481cc);
   --tg-button:   var(--tg-theme-button-color, #2481cc);
+  --tg-button-hover:   var(--tg-theme-button-color, #1d67a4);
   --tg-btn-txt:  var(--tg-theme-button-text-color, #ffffff);
   --tg-second:   var(--tg-theme-secondary-bg-color, #f4f4f5);
 
@@ -62,6 +63,9 @@ p, ul { margin: 0; }
 
 /* ============ Survey ============ */
 .survey { gap: 24px; }
+.survey-card {
+  width: 100%;
+}
 
 .progress-label { font-size: 13px; color: var(--tg-hint); margin-bottom: 8px; }
 .progress-track { height: 4px; background: var(--tg-second); border-radius: 2px; overflow: hidden; }
@@ -160,4 +164,30 @@ p, ul { margin: 0; }
   max-width: 320px;
   align-self: center;
 }
+
 .btn-fallback:active { opacity: 0.85; }
+
+.btn-confirm {
+  margin-top: 24px;
+  padding: 14px;
+  background: var(--tg-button);
+  color: var(--tg-btn-txt);
+  border: none;
+  border-radius: var(--radius-md);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  width: 100%;
+  align-self: center;
+  transition: 150ms ease-in-out;
+}
+
+.btn-confirm:hover {
+  background: var(--tg-button-hover);
+}
+
+.btn-confirm:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

@@ -5,7 +5,6 @@ import (
 	"os"
 )
 
-
 type Config struct {
 	Port string
 
@@ -45,7 +44,7 @@ func buildDatabaseURL() string {
 	port := getenv("DB_PORT", "5432")
 	user := getenv("DB_USER", "postgres")
 	password := os.Getenv("DB_PASSWORD")
-	name := getenv("DB_NAME", "aromatype")
+	name := os.Getenv("DB_NAME")
 
 	return fmt.Sprintf(
 		"postgres://%s:%s@%s:%s/%s?sslmode=disable",

@@ -25,13 +25,7 @@ lychee-check:
     entrypoint: [""]
   stage: test
   script:
-    - lychee --accept 200,206,429 --max-retries 3 --timeout 20
-        --exclude "http://10.93.26.174"
-        --exclude "https://t.me/"
-        --exclude "https://drive.google.com"
-        --exclude "https://www.figma.com"
-        --exclude "https://gitlab.pg.innopolis.university"
-        "reports/**/*.md" "README.md"
+    - lychee --config .lycherc.toml "reports/**/*.md" "README.md"
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
   allow_failure: false
