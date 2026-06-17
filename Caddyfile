@@ -13,7 +13,7 @@
         reverse_proxy server:8080 {
             transport http {
                 response_header_timeout 180s
-                dial_timeout 5s
+                dial_timeout 30s
             }
         }
     }
@@ -22,7 +22,7 @@
         reverse_proxy server:8080 {
             transport http {
                 response_header_timeout 30s
-                dial_timeout 5s
+                dial_timeout 30s
             }
         }
     }

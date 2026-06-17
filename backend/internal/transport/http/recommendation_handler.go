@@ -1,7 +1,9 @@
 package http
 
 import (
+	"context"
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
@@ -34,7 +36,10 @@ func (h *RecommendationHandler) Survey(c *gin.Context) {
 		Families:  req.Families,
 	}
 
-	profile, err := h.recommendations.Recommend(c.Request.Context(), survey)
+	ctx, cancel := context.WithTimeout(context.Background(), 125*time.Second)
+	defer cancel()
+
+	profile, err := h.recommendations.Recommend(ctx, survey)
 	if err != nil {
 		respondError(c, err)
 		return

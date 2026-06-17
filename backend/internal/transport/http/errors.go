@@ -2,6 +2,7 @@ package http
 
 import (
 	"errors"
+	"log"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -30,6 +31,7 @@ func respondError(c *gin.Context, err error) {
 		c.JSON(http.StatusUnauthorized, gin.H{"detail": "Не авторизован"})
 
 	default:
+		log.Printf("internal error: %v", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"detail": "Внутренняя ошибка сервера"})
 	}
 }
