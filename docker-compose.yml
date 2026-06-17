@@ -21,6 +21,7 @@ services:
   server:
     build:
       context: ./backend
+      network: host
     environment:
       DB_HOST: db
       DB_PORT: 5432
@@ -40,6 +41,7 @@ services:
     build:
       context: .
       dockerfile: frontend/Dockerfile
+      network: host
     ports:
       - "80:80"
     depends_on:
