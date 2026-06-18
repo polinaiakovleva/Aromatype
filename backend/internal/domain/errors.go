@@ -14,4 +14,6 @@ var (
 	ErrNotInFavorites = errors.New("perfume not in favorites")
 
 	ErrUnauthorized = errors.New("unauthorized")
+
+	ErrOrderNotFound = errors.New("order not found")
 )

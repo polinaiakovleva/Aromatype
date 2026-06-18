@@ -1,0 +1,25 @@
+package usecase
+
+import (
+	"context"
+
+	"aromatype/internal/domain"
+)
+
+type OrderService struct {
+	orders  OrderRepository
+	payment PaymentProvider // may be nil until provider is wired
+}
+
+func NewOrderService(orders OrderRepository, payment PaymentProvider) *OrderService {
+	return &OrderService{orders: orders, payment: payment}
+}
+
+// CreateOrder inserts a pending order.
+// Payment is intentionally NOT called here until a provider is wired.
+func (s *OrderService) CreateOrder(ctx context.Context, telegramID int64, perfumeID, amountCents int, currency string) (domain.Order, error) {
+	if amountCents <= 0 {
+		return domain.Order{}, domain.ErrIncompleteSurvey
+	}
+	return s.orders.Create(ctx, telegramID, perfumeID, amountCents, currency)
+}

@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"log"
 	"os"
 )
 
@@ -19,6 +20,9 @@ type Config struct {
 
 	// Админ-доступ
 	AdminSecret string
+
+	JWTSecret string
+	WebOrigin string
 }
 
 func Load() *Config {
@@ -30,6 +34,14 @@ func Load() *Config {
 		LLMBaseURL:       getenv("LLM_BASE_URL", "https://api.openai.com/v1"),
 		LLMModel:         getenv("LLM_MODEL", "gpt-4o-mini"),
 		AdminSecret:      os.Getenv("ADMIN_SECRET"),
+		JWTSecret:        os.Getenv("JWT_SECRET"),
+		WebOrigin:        os.Getenv("WEB_ORIGIN"),
+	}
+	if cfg.JWTSecret == "" {
+		log.Fatal("JWT_SECRET не задан")
+	}
+	if cfg.WebOrigin == "" {
+		log.Println("WARNING: WEB_ORIGIN не задан, CORS будет разрешён только для localhost")
 	}
 	return cfg
 }

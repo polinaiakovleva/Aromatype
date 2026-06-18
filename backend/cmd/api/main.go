@@ -2,6 +2,7 @@ package main
 
 import (
 	"aromatype/internal/config"
+	"aromatype/internal/infrastructure/auth"
 	"aromatype/internal/infrastructure/llm"
 	"aromatype/internal/infrastructure/postgres"
 	"aromatype/internal/infrastructure/telegram"
@@ -27,6 +28,7 @@ func main() {
 	perfumeRepo := postgres.NewPerfumeRepository(pool)
 	cartRepo := postgres.NewCartRepository(pool)
 	favoriteRepo := postgres.NewFavoriteRepository(pool)
+	orderRepo := postgres.NewOrderRepository(pool)
 
 	verifier := telegram.NewVerifier(cfg.TelegramBotToken)
 	recommender := llm.NewClient(cfg.LLMAPIKey, cfg.LLMBaseURL, cfg.LLMModel)
@@ -35,6 +37,9 @@ func main() {
 	recommendationService := usecase.NewRecommendationService(perfumeRepo, recommender)
 	cartService := usecase.NewCartService(cartRepo)
 	favoriteService := usecase.NewFavoriteService(favoriteRepo)
+	orderService := usecase.NewOrderService(orderRepo, nil)
+
+	jwtSvc := auth.NewService(cfg.JWTSecret)
 
 	handlers := transport.Handlers{
 		Perfume:        transport.NewPerfumeHandler(catalogService),
@@ -44,6 +49,11 @@ func main() {
 		Admin:          transport.NewAdminHandler(catalogService),
 		AuthVerifier:   verifier,
 		AdminSecret:    cfg.AdminSecret,
+
+		WebAuth:   transport.NewWebAuthHandler(cfg.TelegramBotToken, jwtSvc),
+		Order:     transport.NewOrderHandler(orderService),
+		JWTSvc:    jwtSvc,
+		WebOrigin: cfg.WebOrigin,
 	}
 
 	r := transport.NewRouter(handlers)

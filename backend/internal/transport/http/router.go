@@ -3,6 +3,7 @@ package http
 import (
 	"github.com/gin-gonic/gin"
 
+	"aromatype/internal/infrastructure/auth"
 	"aromatype/internal/usecase"
 )
 
@@ -15,11 +16,16 @@ type Handlers struct {
 
 	AuthVerifier usecase.AuthVerifier
 	AdminSecret  string
+
+	WebAuth   *WebAuthHandler
+	Order     *OrderHandler
+	JWTSvc    *auth.Service
+	WebOrigin string
 }
 
 func NewRouter(h Handlers) *gin.Engine {
 	r := gin.Default()
-	r.Use(CORS())
+	r.Use(CORS(h.WebOrigin))
 
 	api := r.Group("/api/v1")
 	{
@@ -32,19 +38,42 @@ func NewRouter(h Handlers) *gin.Engine {
 		// Подбор по анкете
 		api.POST("/survey", h.Recommendation.Survey)
 
-		// Корзина и избранное 
-		auth := api.Group("")
-		auth.Use(TelegramAuth(h.AuthVerifier))
+		// Корзина и избранное
+		tmaAuth := api.Group("")
+		tmaAuth.Use(TelegramAuth(h.AuthVerifier))
 		{
-			auth.GET("/cart", h.Cart.Get)
-			auth.POST("/cart", h.Cart.Add)
-			auth.POST("/cart/:id/increment", h.Cart.Increment)
-			auth.POST("/cart/:id/decrement", h.Cart.Decrement)
-			auth.DELETE("/cart/:id", h.Cart.Remove)
+			tmaAuth.GET("/cart", h.Cart.Get)
+			tmaAuth.POST("/cart", h.Cart.Add)
+			tmaAuth.POST("/cart/:id/increment", h.Cart.Increment)
+			tmaAuth.POST("/cart/:id/decrement", h.Cart.Decrement)
+			tmaAuth.DELETE("/cart/:id", h.Cart.Remove)
 
-			auth.GET("/favorites", h.Favorite.Get)
-			auth.POST("/favorites", h.Favorite.Add)
-			auth.DELETE("/favorites/:id", h.Favorite.Remove)
+			tmaAuth.GET("/favorites", h.Favorite.Get)
+			tmaAuth.POST("/favorites", h.Favorite.Add)
+			tmaAuth.DELETE("/favorites/:id", h.Favorite.Remove)
+		}
+	}
+
+	// Веб-маркетплейс
+	web := r.Group("/api/web")
+	{
+		web.POST("/auth/telegram", h.WebAuth.Login)
+		web.POST("/payments/webhook", h.Order.Webhook)
+
+		protected := web.Group("")
+		protected.Use(RequireWebAuth(h.JWTSvc))
+		{
+			protected.GET("/cart", h.Cart.Get)
+			protected.POST("/cart", h.Cart.Add)
+			protected.POST("/cart/:id/increment", h.Cart.Increment)
+			protected.POST("/cart/:id/decrement", h.Cart.Decrement)
+			protected.DELETE("/cart/:id", h.Cart.Remove)
+
+			protected.GET("/favorites", h.Favorite.Get)
+			protected.POST("/favorites", h.Favorite.Add)
+			protected.DELETE("/favorites/:id", h.Favorite.Remove)
+
+			protected.POST("/orders", h.Order.CreateOrder)
 		}
 	}
 

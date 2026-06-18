@@ -34,3 +34,15 @@ type Recommender interface {
 type AuthVerifier interface {
 	Verify(initData string) (int64, error)
 }
+
+type OrderRepository interface {
+	Create(ctx context.Context, telegramID int64, perfumeID, amountCents int, currency string) (domain.Order, error)
+	GetByID(ctx context.Context, id int) (domain.Order, error)
+	UpdateStatus(ctx context.Context, id int, status domain.OrderStatus, providerRef string) error
+}
+
+// PaymentProvider is a stub interface — implement when provider is chosen.
+type PaymentProvider interface {
+	// CreatePayment returns a client token/redirect URL and a provider reference ID.
+	CreatePayment(ctx context.Context, amountCents int64, currency, description string) (clientToken string, providerRef string, err error)
+}

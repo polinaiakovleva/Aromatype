@@ -1,173 +1,742 @@
 # AromaType — CLAUDE.md
 
-Project context for Claude Code and AI coding assistants.
+Project context and implementation spec for AI coding assistants.
 
-## What this is
+---
 
-AromaType is a Telegram Mini App (TMA) for personalised fragrance recommendations.
-The user fills a 5-question survey; the app sends answers to a Go backend that
-pre-filters a perfume catalogue and calls an LLM (OpenRouter / GPT-4o-mini) to
-return 3 recommendations with plain-language reasons in Russian.
+## Part 1 — What already exists
 
-There is also a web shop with cart and favourites functionality.
+### Stack
+- **Backend**: Go 1.25, Gin, pgx v5, PostgreSQL 16
+- **Frontend**: React 18, TypeScript, Vite 5 (Telegram Mini App)
+- **Infra**: Docker Compose, Caddy 2 reverse proxy
 
-## Tech stack
-
-| Layer | Technology |
-|---|---|
-| Frontend | React 18, TypeScript, Vite 5, react-router-dom v6 |
-| Package manager | pnpm |
-| Backend | Go 1.25, Gin, pgx v5 |
-| Database | PostgreSQL 16 |
-| LLM | OpenRouter API (model: `openai/gpt-4o-mini`) |
-| Reverse proxy | Caddy 2 |
-| Container | Docker + Docker Compose |
-| Auth | Telegram `initData` HMAC (X-Telegram-Init-Data header); Bearer token for admin |
-
-## Repository layout
-
+### Existing route map
 ```
-AromaType/
-├── backend/
-│   ├── Dockerfile
-│   ├── cmd/api/main.go          # entry point
-│   ├── go.mod / go.sum
-│   ├── migrations/
-│   │   └── 001_init.sql         # schema only — no seed data
-│   └── internal/
-│       ├── config/              # env-based config
-│       ├── domain/              # entities + errors + survey validation
-│       ├── infrastructure/
-│       │   ├── llm/             # OpenRouter HTTP client
-│       │   ├── postgres/        # pgx repositories
-│       │   └── telegram/        # initData HMAC verifier
-│       ├── transport/http/      # Gin handlers, router, middleware, DTOs
-│       └── usecase/             # business logic (recommendation, catalog, cart, favourites)
-├── frontend/
-│   ├── Dockerfile               # build context is repo root (needs Caddyfile)
-│   ├── src/
-│   │   ├── api/                 # fetch client + survey call
-│   │   ├── components/          # Loader, PerfumeCard, ProgressBar, SurveyCard
-│   │   ├── constants/survey.ts  # STEPS[], survey questions
-│   │   ├── hooks/useTelegram.ts # Telegram WebApp hooks
-│   │   ├── pages/               # Welcome, Survey, Loading, Results
-│   │   └── types/               # API response types
-│   └── vite.config.ts
-├── Caddyfile                    # reverse proxy config (security headers + timeouts)
-├── docker-compose.yml           # development only
-├── prod-compose.yml             # production
-├── perfumes.json                # catalogue seed data (154 perfumes)
-├── .env.example
-└── .lycherc.toml                # lychee link-checker config
+GET  /api/v1/health                       — public
+GET  /api/v1/perfumes                     — public
+GET  /api/v1/perfumes/:id                 — public
+POST /api/v1/survey                       — public (LLM recommendation)
+GET  /api/v1/cart                         — Telegram auth (X-Telegram-Init-Data)
+POST /api/v1/cart                         — Telegram auth
+POST /api/v1/cart/:id/increment           — Telegram auth
+POST /api/v1/cart/:id/decrement           — Telegram auth
+DELETE /api/v1/cart/:id                   — Telegram auth
+GET  /api/v1/favorites                    — Telegram auth
+POST /api/v1/favorites                    — Telegram auth
+DELETE /api/v1/favorites/:id              — Telegram auth
+POST /admin/perfumes                      — Bearer token
+POST /admin/perfumes/bulk                 — Bearer token
+GET  /admin/perfumes                      — Bearer token
+DELETE /admin/perfumes/:id                — Bearer token
 ```
 
-## Common commands
-
-### Backend
-
-```bash
-cd backend
-go build ./...            # compile check
-go vet ./...              # lint
-go test ./...             # run tests
-go run ./cmd/api          # run locally (needs .env exported or real env vars)
-```
-
-### Frontend
-
-```bash
-cd frontend
-pnpm install
-pnpm dev                  # http://localhost:5173
-pnpm build                # production build → dist/
-pnpm type-check           # tsc --noEmit
-```
-
-### Docker (development)
-
-```bash
-# from repo root
-docker compose up --build -d
-docker compose logs -f server
-docker compose down
-docker compose down -v    # also wipes postgres_data volume
-```
-
-### Docker (production)
-
-```bash
-docker compose -f prod-compose.yml up --build -d
-docker compose -f prod-compose.yml logs -f
-```
-
-## Seeding the database
-
-The migration creates the schema but inserts no data.
-After first `docker compose up`, load the catalogue:
-
-```bash
-curl -X POST http://localhost/admin/perfumes/bulk \
-  -H "Authorization: Bearer $ADMIN_SECRET" \
-  -H "Content-Type: application/json" \
-  -d @perfumes.json
-```
-
-The database is not re-seeded on restart unless the `postgres_data` volume is
-wiped (`docker compose down -v`). If you wipe it, re-run the curl above.
-
-## Architecture notes
-
-**Clean architecture layers** (dependency direction: inward):
-
+### Existing layer structure (dependency direction: inward)
 ```
 transport/http  →  usecase  →  domain
                 ↓
-          infrastructure
+          infrastructure (postgres, llm, telegram)
 ```
 
-- `domain/` has no external imports — only stdlib errors.
-- `usecase/` depends on interfaces (`ports.go`), not concrete repos.
-- `infrastructure/` implements those interfaces (postgres, llm, telegram).
-- `transport/http/` maps HTTP ↔ domain via DTOs and calls usecases.
+### Key facts about the current codebase
+- All errors to the client are `{ "detail": "..." }` — match this in all new code.
+- Cart and favourites repos accept `telegramID int64` and resolve to `users.id`
+  internally via `upsertUser` (INSERT ... ON CONFLICT DO UPDATE).
+- `users` table: `id SERIAL PK`, `telegram_id BIGINT UNIQUE NOT NULL`.
+- `telegram.Verifier` verifies **Mini App initData** (HMAC-SHA256 with "WebAppData" key).
+  The Login Widget uses a different algorithm — do NOT reuse this verifier.
+- Config is loaded from env in `internal/config/config.go` via `Load()`.
+- All middleware uses Gin's `gin.HandlerFunc` — never `net/http.Handler`.
+- The DB pool and config are the only global state; everything else is injected.
+- Do NOT use ORMs or `lib/pq`. Use `pgx/v5` only — same as existing code.
 
-**LLM pipeline**
+---
 
-1. `RecommendationService.Recommend` calls `filterCandidates` to narrow the full
-   catalogue by gender, then by scent family (5-rune Russian stem match).
-2. If fewer than 15 candidates remain after family filter, it falls back to
-   gender-only. The fallback exists because Russian morphology makes exact-string
-   family matching unreliable.
-3. The filtered list + survey are serialised into a user message and sent to the
-   LLM with a strict JSON schema prompt.
-4. The LLM returns `{ profile, recommendations: [{id, reason}] }`.
-5. IDs are looked up in the candidate map to reconstruct full `Perfume` objects.
+## Part 2 — What to build (web marketplace backend)
 
-**Timeouts**
+### Context
+AromaType is growing a web marketplace alongside the Telegram Mini App.
+The TMA is the AI parfumer (survey → recommendations).
+The web site is the shop (browse catalogue, cart, favourites, purchase).
+Auth on the web is **Telegram-only** — no email/password.
+Both frontends share the same backend and the same user data.
 
-| Layer | Timeout |
-|---|---|
-| Go HTTP server `WriteTimeout` | 130 s |
-| LLM `http.Client.Timeout` | 120 s |
-| Caddy `/api/*` `response_header_timeout` | 180 s |
-| Caddy `/admin/*` `response_header_timeout` | 30 s |
+### What NOT to do
+- Do not touch any existing handlers, middleware, usecases, or repositories.
+- Do not add email or password auth.
+- Do not add a Telegram account linking endpoint (users are always Telegram users).
+- Do not add a payment provider implementation yet — leave a stub interface.
 
-**Auth**
+---
 
-- `/api/v1/survey`, `/api/v1/perfumes*` — no auth required.
-- `/api/v1/cart/*`, `/api/v1/favorites/*` — require `X-Telegram-Init-Data` header (HMAC verified).
-- `/admin/*` — require `Authorization: Bearer <ADMIN_SECRET>`.
+## Step 0 — Pre-read audit
 
-## Environment variables
+Before writing any code, read these files and confirm you understand them:
+- `backend/internal/transport/http/router.go`
+- `backend/internal/transport/http/middleware.go`
+- `backend/internal/usecase/ports.go`
+- `backend/internal/config/config.go`
+- `backend/cmd/api/main.go`
+- `backend/internal/infrastructure/postgres/user_repository.go`
+- `backend/internal/infrastructure/postgres/cart_repository.go`
+- `docker-compose.yml`
+- `prod-compose.yml`
 
-All config comes from environment. See `.env.example` for the full list.
-`config.go` also accepts `DATABASE_URL` directly (overrides individual DB_* vars).
+---
 
-## Known issues / TODO
+## Step 1 — Migrations
 
-- Family/accord matching uses a 5-rune Russian stem. This works for most families
-  but can miss edge cases with very short words.
-- No database migrations runner — schema is applied by Docker's
-  `docker-entrypoint-initdb.d` on first container start. If you change the schema,
-  drop and recreate the volume.
-- `perfumes.json` is the single source of truth for catalogue data. Keep it in sync
-  with whatever is seeded in production.
+### 1.1 Mount migrations directory (not just 001_init.sql)
+
+In **both** `docker-compose.yml` and `prod-compose.yml`, replace the `db` service volume line:
+```yaml
+# Remove this:
+- ./backend/migrations/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql
+
+# Replace with this:
+- ./backend/migrations:/docker-entrypoint-initdb.d
+```
+Postgres runs all `.sql` files in `docker-entrypoint-initdb.d/` alphabetically on first start.
+
+### 1.2 Create `backend/migrations/002_orders.sql`
+
+```sql
+CREATE TABLE IF NOT EXISTS orders (
+    id           SERIAL PRIMARY KEY,
+    user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+    perfume_id   INTEGER REFERENCES perfumes(id) ON DELETE SET NULL,
+    status       TEXT NOT NULL DEFAULT 'pending',
+                 -- pending | paid | failed | refunded
+    amount_cents INTEGER NOT NULL,
+    currency     TEXT NOT NULL DEFAULT 'RUB',
+    provider     TEXT,
+                 -- 'stripe' | 'yookassa' — NULL until payment provider is chosen
+    provider_ref TEXT UNIQUE,
+                 -- payment intent or order ID from the provider
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS orders_user_id_idx ON orders(user_id);
+CREATE INDEX IF NOT EXISTS orders_status_idx  ON orders(status);
+```
+
+---
+
+## Step 2 — Config
+
+In `backend/internal/config/config.go`:
+
+Add two fields to the `Config` struct:
+```go
+JWTSecret  string  // required — fatal at startup if empty
+WebOrigin  string  // optional — warn at startup if empty
+```
+
+In `Load()`:
+```go
+JWTSecret: os.Getenv("JWT_SECRET"),
+WebOrigin: os.Getenv("WEB_ORIGIN"),
+```
+
+After building `cfg` in `Load()`, add validation:
+```go
+if cfg.JWTSecret == "" {
+    log.Fatal("JWT_SECRET не задан")
+}
+if cfg.WebOrigin == "" {
+    log.Println("WARNING: WEB_ORIGIN не задан, CORS будет разрешён только для localhost")
+}
+```
+
+In `.env.example`, add:
+```
+# Web marketplace
+JWT_SECRET=<random 32+ char string>   # generate: openssl rand -hex 32
+WEB_ORIGIN=                           # https://yoursite.com (leave empty for local dev)
+```
+
+---
+
+## Step 3 — Telegram Login Widget verifier
+
+Create `backend/internal/infrastructure/telegram/web_verifier.go`.
+
+The Login Widget hash algorithm is different from initData:
+- `secret_key = SHA-256(bot_token)` as raw bytes (NOT HMAC — raw SHA-256)
+- `data_check_string` = fields sorted alphabetically, joined as `key=value\n`, **excluding** the `hash` field
+- expected hash = `hex(HMAC-SHA256(data_check_string, secret_key))`
+
+```go
+package telegram
+
+import (
+    "crypto/hmac"
+    "crypto/sha256"
+    "encoding/hex"
+    "fmt"
+    "sort"
+    "strings"
+    "time"
+)
+
+// WebAuthData holds the fields sent by the Telegram Login Widget.
+type WebAuthData struct {
+    ID        int64
+    FirstName string
+    LastName  string
+    Username  string
+    PhotoURL  string
+    AuthDate  int64
+}
+
+// VerifyWebLogin verifies Telegram Login Widget data.
+// fields is the raw map received from the client (all string values as sent by Telegram).
+// Returns parsed WebAuthData on success, error if signature is invalid or data is stale (> 24h).
+func VerifyWebLogin(fields map[string]string, botToken string) (WebAuthData, error) {
+    hash, ok := fields["hash"]
+    if !ok {
+        return WebAuthData{}, fmt.Errorf("hash отсутствует")
+    }
+
+    // Build data_check_string: sorted key=value pairs, excluding hash
+    keys := make([]string, 0, len(fields)-1)
+    for k := range fields {
+        if k != "hash" {
+            keys = append(keys, k)
+        }
+    }
+    sort.Strings(keys)
+
+    parts := make([]string, 0, len(keys))
+    for _, k := range keys {
+        parts = append(parts, k+"="+fields[k])
+    }
+    dataCheckString := strings.Join(parts, "\n")
+
+    // secret_key = SHA-256(bot_token) as raw bytes
+    h := sha256.New()
+    h.Write([]byte(botToken))
+    secretKey := h.Sum(nil)
+
+    // expected = HMAC-SHA256(data_check_string, secret_key)
+    mac := hmac.New(sha256.New, secretKey)
+    mac.Write([]byte(dataCheckString))
+    expected := hex.EncodeToString(mac.Sum(nil))
+
+    if !hmac.Equal([]byte(expected), []byte(hash)) {
+        return WebAuthData{}, fmt.Errorf("неверная подпись")
+    }
+
+    // Check freshness — reject data older than 24 hours
+    var authDate int64
+    fmt.Sscan(fields["auth_date"], &authDate)
+    if time.Now().Unix()-authDate > 86400 {
+        return WebAuthData{}, fmt.Errorf("данные устарели")
+    }
+
+    var data WebAuthData
+    fmt.Sscan(fields["id"], &data.ID)
+    data.FirstName = fields["first_name"]
+    data.LastName = fields["last_name"]
+    data.Username = fields["username"]
+    data.PhotoURL = fields["photo_url"]
+    data.AuthDate = authDate
+    return data, nil
+}
+```
+
+---
+
+## Step 4 — JWT service
+
+Create `backend/internal/infrastructure/auth/jwt.go`.
+
+```go
+package auth
+
+import (
+    "fmt"
+    "time"
+
+    "github.com/golang-jwt/jwt/v5"
+)
+
+type Service struct {
+    secret []byte
+}
+
+func NewService(secret string) *Service {
+    return &Service{secret: []byte(secret)}
+}
+
+// Issue generates a signed JWT for the given Telegram user ID.
+// Claims: sub = telegramID (as string), exp = 24h from now.
+func (s *Service) Issue(telegramID int64) (string, error) {
+    token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
+        "sub": fmt.Sprintf("%d", telegramID),
+        "exp": time.Now().Add(24 * time.Hour).Unix(),
+        "iat": time.Now().Unix(),
+    })
+    return token.SignedString(s.secret)
+}
+
+// Verify validates a JWT and returns the telegramID encoded in "sub".
+func (s *Service) Verify(tokenStr string) (int64, error) {
+    token, err := jwt.Parse(tokenStr, func(t *jwt.Token) (any, error) {
+        if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
+            return nil, fmt.Errorf("неожиданный алгоритм подписи")
+        }
+        return s.secret, nil
+    }, jwt.WithExpirationRequired())
+    if err != nil {
+        return 0, err
+    }
+    claims, ok := token.Claims.(jwt.MapClaims)
+    if !ok {
+        return 0, fmt.Errorf("неверный формат claims")
+    }
+    sub, ok := claims["sub"].(string)
+    if !ok {
+        return 0, fmt.Errorf("sub отсутствует")
+    }
+    var id int64
+    fmt.Sscan(sub, &id)
+    if id == 0 {
+        return 0, fmt.Errorf("неверный telegram_id в токене")
+    }
+    return id, nil
+}
+```
+
+Add dependency: `go get github.com/golang-jwt/jwt/v5`
+
+---
+
+## Step 5 — Order domain + repository
+
+### 5.1 Create `backend/internal/domain/order.go`
+
+```go
+package domain
+
+import "time"
+
+type OrderStatus string
+
+const (
+    OrderStatusPending  OrderStatus = "pending"
+    OrderStatusPaid     OrderStatus = "paid"
+    OrderStatusFailed   OrderStatus = "failed"
+    OrderStatusRefunded OrderStatus = "refunded"
+)
+
+type Order struct {
+    ID          int
+    UserID      int
+    PerfumeID   int
+    Status      OrderStatus
+    AmountCents int
+    Currency    string
+    Provider    string
+    ProviderRef string
+    CreatedAt   time.Time
+    UpdatedAt   time.Time
+}
+```
+
+Add to `backend/internal/domain/errors.go`:
+```go
+ErrOrderNotFound = errors.New("order not found")
+```
+
+### 5.2 Add `OrderRepository` interface to `backend/internal/usecase/ports.go`
+
+```go
+type OrderRepository interface {
+    Create(ctx context.Context, telegramID int64, perfumeID, amountCents int, currency string) (domain.Order, error)
+    GetByID(ctx context.Context, id int) (domain.Order, error)
+    UpdateStatus(ctx context.Context, id int, status domain.OrderStatus, providerRef string) error
+}
+
+// PaymentProvider is a stub interface — implement when provider is chosen.
+type PaymentProvider interface {
+    // CreatePayment returns a client token/redirect URL and a provider reference ID.
+    CreatePayment(ctx context.Context, amountCents int64, currency, description string) (clientToken string, providerRef string, err error)
+}
+```
+
+### 5.3 Create `backend/internal/infrastructure/postgres/order_repository.go`
+
+```go
+package postgres
+
+import (
+    "context"
+    "fmt"
+
+    "github.com/jackc/pgx/v5/pgxpool"
+
+    "aromatype/internal/domain"
+)
+
+type OrderRepository struct {
+    pool *pgxpool.Pool
+}
+
+func NewOrderRepository(pool *pgxpool.Pool) *OrderRepository {
+    return &OrderRepository{pool: pool}
+}
+
+// Create resolves telegramID → users.id (upsert), then inserts the order.
+func (r *OrderRepository) Create(ctx context.Context, telegramID int64, perfumeID, amountCents int, currency string) (domain.Order, error) {
+    userID, err := upsertUser(ctx, r.pool, telegramID)
+    if err != nil {
+        return domain.Order{}, err
+    }
+    var o domain.Order
+    err = r.pool.QueryRow(ctx, `
+        INSERT INTO orders (user_id, perfume_id, amount_cents, currency)
+        VALUES ($1, $2, $3, $4)
+        RETURNING id, user_id, perfume_id, status, amount_cents, currency, created_at, updated_at`,
+        userID, perfumeID, amountCents, currency,
+    ).Scan(&o.ID, &o.UserID, &o.PerfumeID, &o.Status, &o.AmountCents, &o.Currency, &o.CreatedAt, &o.UpdatedAt)
+    if err != nil {
+        return domain.Order{}, fmt.Errorf("Create order: %w", err)
+    }
+    return o, nil
+}
+
+func (r *OrderRepository) GetByID(ctx context.Context, id int) (domain.Order, error) {
+    var o domain.Order
+    err := r.pool.QueryRow(ctx, `
+        SELECT id, user_id, perfume_id, status, amount_cents, currency, provider, provider_ref, created_at, updated_at
+        FROM orders WHERE id = $1`, id,
+    ).Scan(&o.ID, &o.UserID, &o.PerfumeID, &o.Status, &o.AmountCents, &o.Currency, &o.Provider, &o.ProviderRef, &o.CreatedAt, &o.UpdatedAt)
+    if err != nil {
+        return domain.Order{}, fmt.Errorf("GetByID order: %w", err)
+    }
+    return o, nil
+}
+
+func (r *OrderRepository) UpdateStatus(ctx context.Context, id int, status domain.OrderStatus, providerRef string) error {
+    _, err := r.pool.Exec(ctx, `
+        UPDATE orders SET status=$1, provider_ref=$2, updated_at=NOW() WHERE id=$3`,
+        string(status), providerRef, id,
+    )
+    return err
+}
+```
+
+---
+
+## Step 6 — Order usecase
+
+Create `backend/internal/usecase/order_service.go`.
+
+```go
+package usecase
+
+import (
+    "context"
+
+    "aromatype/internal/domain"
+)
+
+type OrderService struct {
+    orders  OrderRepository
+    payment PaymentProvider // may be nil until provider is wired
+}
+
+func NewOrderService(orders OrderRepository, payment PaymentProvider) *OrderService {
+    return &OrderService{orders: orders, payment: payment}
+}
+
+// CreateOrder inserts a pending order.
+// Payment is intentionally NOT called here until a provider is wired.
+func (s *OrderService) CreateOrder(ctx context.Context, telegramID int64, perfumeID, amountCents int, currency string) (domain.Order, error) {
+    if amountCents <= 0 {
+        return domain.Order{}, domain.ErrIncompleteSurvey // reuse for "bad input"
+    }
+    return s.orders.Create(ctx, telegramID, perfumeID, amountCents, currency)
+}
+```
+
+---
+
+## Step 7 — JWT middleware
+
+Create `backend/internal/transport/http/web_middleware.go`.
+
+```go
+package http
+
+import (
+    "net/http"
+    "strings"
+
+    "github.com/gin-gonic/gin"
+
+    "aromatype/internal/infrastructure/auth"
+)
+
+const ctxWebTelegramID = "web_telegram_id"
+
+// RequireWebAuth validates the JWT in "Authorization: Bearer <token>".
+// On success, sets web_telegram_id (int64) in the Gin context.
+func RequireWebAuth(jwtSvc *auth.Service) gin.HandlerFunc {
+    return func(c *gin.Context) {
+        header := c.GetHeader("Authorization")
+        if !strings.HasPrefix(header, "Bearer ") {
+            c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"detail": "Не авторизован"})
+            return
+        }
+        token := strings.TrimPrefix(header, "Bearer ")
+        telegramID, err := jwtSvc.Verify(token)
+        if err != nil {
+            c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"detail": "Не авторизован"})
+            return
+        }
+        c.Set(ctxWebTelegramID, telegramID)
+        c.Next()
+    }
+}
+
+func webTelegramID(c *gin.Context) int64 {
+    v, _ := c.Get(ctxWebTelegramID)
+    id, _ := v.(int64)
+    return id
+}
+```
+
+---
+
+## Step 8 — Web auth handler
+
+Create `backend/internal/transport/http/web_auth_handler.go`.
+
+```go
+package http
+
+// WebAuthHandler handles Telegram Login Widget auth for the web frontend.
+type WebAuthHandler struct {
+    botToken string
+    jwt      *auth.Service  // from infrastructure/auth
+}
+
+func NewWebAuthHandler(botToken string, jwt *auth.Service) *WebAuthHandler {
+    return &WebAuthHandler{botToken: botToken, jwt: jwt}
+}
+```
+
+**POST /api/web/auth/telegram** (public — no auth)
+
+Request body (all fields as strings, exactly as sent by the Telegram Login Widget):
+```json
+{
+  "id": "123456789",
+  "first_name": "Matvey",
+  "auth_date": "1718648400",
+  "hash": "abc123..."
+}
+```
+All values are strings because the Login Widget sends them as URL query parameters.
+
+Handler logic:
+1. Bind JSON into `map[string]string`
+2. Call `telegram.VerifyWebLogin(fields, h.botToken)` — return 401 on error
+3. Call `h.jwt.Issue(webAuthData.ID)` — return 500 on error
+4. Return `{ "token": <jwt>, "telegram_id": <id> }`
+
+---
+
+## Step 9 — Order handler
+
+Create `backend/internal/transport/http/order_handler.go`.
+
+```go
+type OrderHandler struct {
+    orders *usecase.OrderService
+}
+
+func NewOrderHandler(orders *usecase.OrderService) *OrderHandler {
+    return &OrderHandler{orders: orders}
+}
+```
+
+**POST /api/web/orders** (protected — RequireWebAuth)
+
+Request body:
+```json
+{ "perfume_id": 12, "amount_cents": 9900, "currency": "RUB" }
+```
+
+Handler logic:
+1. Extract `telegramID` from context via `webTelegramID(c)`
+2. Bind and validate JSON body (`amount_cents` > 0, `currency` non-empty)
+3. Call `h.orders.CreateOrder(ctx, telegramID, req.PerfumeID, req.AmountCents, req.Currency)`
+4. Return `{ "order_id": <id>, "status": "pending" }`
+
+**POST /api/web/payments/webhook** (public — provider calls this)
+
+Handler logic:
+1. Read raw body (do not decode yet)
+2. Log: `"webhook received, provider: <provider header>, body length: N"`
+3. Return 200 `{ "ok": true }`
+(Full implementation added when payment provider is chosen)
+
+---
+
+## Step 10 — Update CORS middleware
+
+In `backend/internal/transport/http/middleware.go`, update `CORS()` to read `WEB_ORIGIN`:
+
+```go
+func CORS(webOrigin string) gin.HandlerFunc {
+    return func(c *gin.Context) {
+        origin := c.Request.Header.Get("Origin")
+        allowed := "http://localhost:3000"
+        if webOrigin != "" && origin == webOrigin {
+            allowed = webOrigin
+        } else if origin == "http://localhost:3000" || origin == "http://localhost:5173" {
+            allowed = origin
+        }
+        c.Header("Access-Control-Allow-Origin", allowed)
+        c.Header("Access-Control-Allow-Methods", "GET, POST, DELETE, PATCH, OPTIONS")
+        c.Header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Telegram-Init-Data")
+        if c.Request.Method == "OPTIONS" {
+            c.AbortWithStatus(204)
+            return
+        }
+        c.Next()
+    }
+}
+```
+
+`CORS` now takes a `webOrigin string` argument. Update every call site (`NewRouter`) to pass it.
+
+---
+
+## Step 11 — Update router
+
+In `backend/internal/transport/http/router.go`:
+
+Add new handler fields to `Handlers`:
+```go
+WebAuth  *WebAuthHandler
+Order    *OrderHandler
+JWTSvc   *auth.Service
+WebOrigin string
+```
+
+In `NewRouter`, change `r.Use(CORS())` to `r.Use(CORS(h.WebOrigin))`.
+
+Register new routes:
+```go
+web := r.Group("/api/web")
+{
+    web.POST("/auth/telegram", h.WebAuth.Login)
+    web.POST("/payments/webhook", h.Order.Webhook)
+
+    protected := web.Group("")
+    protected.Use(RequireWebAuth(h.JWTSvc))
+    {
+        // Cart — same usecase as TMA, different auth
+        protected.GET("/cart",                h.Cart.Get)         // reuse existing handler
+        protected.POST("/cart",               h.Cart.Add)
+        protected.POST("/cart/:id/increment", h.Cart.Increment)
+        protected.POST("/cart/:id/decrement", h.Cart.Decrement)
+        protected.DELETE("/cart/:id",         h.Cart.Remove)
+
+        // Favourites — same usecase as TMA, different auth
+        protected.GET("/favorites",           h.Favorite.Get)     // reuse existing handler
+        protected.POST("/favorites",          h.Favorite.Add)
+        protected.DELETE("/favorites/:id",    h.Favorite.Remove)
+
+        // Orders
+        protected.POST("/orders",             h.Order.CreateOrder)
+    }
+}
+```
+
+Note: the existing cart/favourite handlers read `telegramID` from context using
+`telegramID(c *gin.Context) int64` which reads `ctx["telegram_id"]`.
+The web middleware sets `ctx["web_telegram_id"]`.
+These are DIFFERENT keys — the existing handlers will return 0 for web requests.
+
+To fix this without touching existing handlers: update the existing `telegramID(c)`
+helper to fall back to `web_telegram_id` if `telegram_id` is absent:
+```go
+func telegramID(c *gin.Context) int64 {
+    if v, ok := c.Get(ctxTelegramID); ok {
+        if id, ok := v.(int64); ok && id != 0 {
+            return id
+        }
+    }
+    if v, ok := c.Get(ctxWebTelegramID); ok {
+        if id, ok := v.(int64); ok {
+            return id
+        }
+    }
+    return 0
+}
+```
+
+---
+
+## Step 12 — Update main.go
+
+Add to `Config` loading and service wiring:
+
+```go
+// New infrastructure
+jwtSvc  := auth.NewService(cfg.JWTSecret)
+orderRepo := postgres.NewOrderRepository(pool)
+
+// New usecases
+orderService := usecase.NewOrderService(orderRepo, nil) // nil = no payment provider yet
+
+// New handlers
+webAuthHandler := transport.NewWebAuthHandler(cfg.TelegramBotToken, jwtSvc)
+orderHandler   := transport.NewOrderHandler(orderService)
+```
+
+Update `transport.Handlers{}` to include:
+```go
+WebAuth:   webAuthHandler,
+Order:     orderHandler,
+JWTSvc:    jwtSvc,
+WebOrigin: cfg.WebOrigin,
+```
+
+---
+
+## Step 13 — Smoke tests
+
+Create `backend/internal/transport/http/web_auth_handler_test.go`.
+
+Use `net/http/httptest` and `github.com/gin-gonic/gin` test mode.
+
+Cover (in order of importance):
+1. `POST /api/web/auth/telegram` — valid Telegram widget data → 200 + token
+2. `POST /api/web/auth/telegram` — tampered hash → 401
+3. `POST /api/web/auth/telegram` — stale `auth_date` (> 24h ago) → 401
+4. Protected route with valid JWT → 200, `web_telegram_id` set in context
+5. Protected route with no token → 401
+6. Protected route with expired token → 401
+
+For test 1, generate a valid test payload using the same algorithm as the verifier.
+
+---
+
+## Rules
+
+- No ORMs. Use `pgx/v5` only.
+- No global state except pool + config initialised in `main.go`.
+- All responses: `Content-Type: application/json`.
+- All errors: `{ "detail": "human readable message" }`.
+- Never expose internal errors or stack traces to the client. Log them server-side.
+- Do not touch existing handlers, usecases, or repositories.
+- Do not add email/password auth.
+- Payment provider: `PaymentProvider` interface is the only placeholder — do not
+  import Stripe or YooKassa packages.
