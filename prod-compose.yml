@@ -36,6 +36,8 @@ services:
       LLM_MODEL: ${LLM_MODEL}
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
       ADMIN_SECRET: ${ADMIN_SECRET}
+      JWT_SECRET: ${JWT_SECRET}
+      WEB_ORIGIN: ${WEB_ORIGIN}
     depends_on:
       db:
         condition: service_healthy
