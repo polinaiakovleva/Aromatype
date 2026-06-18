@@ -10,13 +10,20 @@ import (
 
 const ctxTelegramID = "telegram_id"
 
-func CORS() gin.HandlerFunc {
+func CORS(webOrigin string) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		c.Header("Access-Control-Allow-Origin", "*")
-		c.Header("Access-Control-Allow-Methods", "POST, GET, OPTIONS, PATCH, DELETE")
+		origin := c.Request.Header.Get("Origin")
+		allowed := "http://localhost:3000"
+		if webOrigin != "" && origin == webOrigin {
+			allowed = webOrigin
+		} else if origin == "http://localhost:3000" || origin == "http://localhost:5173" {
+			allowed = origin
+		}
+		c.Header("Access-Control-Allow-Origin", allowed)
+		c.Header("Access-Control-Allow-Methods", "GET, POST, DELETE, PATCH, OPTIONS")
 		c.Header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Telegram-Init-Data")
-		if c.Request.Method == http.MethodOptions {
-			c.AbortWithStatus(http.StatusNoContent)
+		if c.Request.Method == "OPTIONS" {
+			c.AbortWithStatus(204)
 			return
 		}
 		c.Next()
@@ -37,12 +44,17 @@ func TelegramAuth(verifier usecase.AuthVerifier) gin.HandlerFunc {
 }
 
 func telegramID(c *gin.Context) int64 {
-	v, ok := c.Get(ctxTelegramID)
-	if !ok {
-		return 0
+	if v, ok := c.Get(ctxTelegramID); ok {
+		if id, ok := v.(int64); ok && id != 0 {
+			return id
+		}
 	}
-	id, _ := v.(int64)
-	return id
+	if v, ok := c.Get(ctxWebTelegramID); ok {
+		if id, ok := v.(int64); ok {
+			return id
+		}
+	}
+	return 0
 }
 
 func AdminAuth(secret string) gin.HandlerFunc {
