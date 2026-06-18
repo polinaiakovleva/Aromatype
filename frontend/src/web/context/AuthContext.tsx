@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, type ReactNode } from 'react'
+import { createContext, useContext, useState, useCallback, type ReactNode } from 'react'
 import type { TelegramUser } from '../../types/api'
 
 interface AuthContextValue {
@@ -23,19 +23,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<TelegramUser | null>(readStoredUser)
   const [token, setToken] = useState<string | null>(() => localStorage.getItem('jwt_token'))
 
-  function login(u: TelegramUser, jwt: string) {
+  const login = useCallback((u: TelegramUser, jwt: string) => {
     localStorage.setItem('tg_user', JSON.stringify(u))
     localStorage.setItem('jwt_token', jwt)
     setUser(u)
     setToken(jwt)
-  }
+  }, [])
 
-  function logout() {
+  const logout = useCallback(() => {
     localStorage.removeItem('tg_user')
     localStorage.removeItem('jwt_token')
     setUser(null)
     setToken(null)
-  }
+  }, [])
 
   return (
     <AuthContext.Provider value={{ user, token, login, logout }}>

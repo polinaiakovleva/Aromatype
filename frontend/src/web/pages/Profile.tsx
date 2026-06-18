@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState, useCallback } from 'react'
 import { useTelegramAuth } from '../hooks/useTelegramAuth'
 import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
@@ -10,8 +10,13 @@ export function Profile() {
   const { user, logout } = useAuth()
   const { openCart } = useCart()
   const loginRef = useRef<HTMLDivElement>(null)
+  const [authError, setAuthError] = useState<string | null>(null)
 
-  useTelegramAuth()
+  const handleAuthError = useCallback((msg: string) => {
+    setAuthError(msg)
+  }, [])
+
+  useTelegramAuth(handleAuthError)
 
   useEffect(() => {
     const container = loginRef.current
@@ -42,6 +47,20 @@ export function Profile() {
             Авторизация через Telegram — быстро и без паролей
           </p>
           <div ref={loginRef} />
+
+          {authError && (
+            <div style={{ marginTop: 16, textAlign: 'center' }}>
+              <p style={{ color: 'var(--accent)', fontSize: 14, marginBottom: 12 }}>
+                {authError}
+              </p>
+              <button
+                className="btn btn--outline"
+                onClick={() => window.location.reload()}
+              >
+                Попробовать ещё раз
+              </button>
+            </div>
+          )}
         </div>
       </main>
     )
