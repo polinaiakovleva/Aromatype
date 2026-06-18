@@ -49,6 +49,8 @@ services:
       context: .
       dockerfile: frontend/Dockerfile
       network: host
+      args:
+        VITE_TG_BOT_NAME: ${VITE_TG_BOT_NAME:-AromaTypeBot}
     restart: unless-stopped
     ports:
       - "${APP_PORT:-80}:80"
@@ -57,21 +59,6 @@ services:
     volumes:
       - caddy_data:/data
       - caddy_config:/config
-    depends_on:
-      - server
-    networks:
-      - internal
-
-  webfrontend:
-    build:
-      context: .
-      dockerfile: webfrontend/Dockerfile
-      network: host
-      args:
-        VITE_TG_BOT_NAME: ${VITE_TG_BOT_NAME:-AromaTypeBot}
-    restart: unless-stopped
-    ports:
-      - "${WEB_PORT:-3000}:80"
     depends_on:
       - server
     networks:
