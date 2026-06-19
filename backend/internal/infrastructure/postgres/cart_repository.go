@@ -20,10 +20,13 @@ func NewCartRepository(pool *pgxpool.Pool) *CartRepository {
 
 func (r *CartRepository) Get(ctx context.Context, telegramID int64) ([]domain.CartItem, error) {
 	rows, err := r.pool.Query(ctx, `
-		SELECT perfume_id, quantity
-		FROM cart_items
-		WHERE user_id = (SELECT id FROM users WHERE telegram_id = $1)
-		ORDER BY perfume_id`,
+		SELECT p.id, p.name, p.brand, p.image_url, p.description, p.gender,
+		       p.price, p.accords, p.notes_top, p.notes_middle, p.notes_base,
+		       ci.quantity
+		FROM cart_items ci
+		JOIN perfumes p ON p.id = ci.perfume_id
+		WHERE ci.user_id = (SELECT id FROM users WHERE telegram_id = $1)
+		ORDER BY p.id`,
 		telegramID,
 	)
 	if err != nil {
@@ -34,7 +37,13 @@ func (r *CartRepository) Get(ctx context.Context, telegramID int64) ([]domain.Ca
 	items := make([]domain.CartItem, 0)
 	for rows.Next() {
 		var item domain.CartItem
-		if err := rows.Scan(&item.PerfumeID, &item.Quantity); err != nil {
+		if err := rows.Scan(
+			&item.Perfume.ID, &item.Perfume.Name, &item.Perfume.Brand,
+			&item.Perfume.ImageURL, &item.Perfume.Description, &item.Perfume.Gender,
+			&item.Perfume.Price, &item.Perfume.Accords, &item.Perfume.NotesTop,
+			&item.Perfume.NotesMiddle, &item.Perfume.NotesBase,
+			&item.Quantity,
+		); err != nil {
 			return nil, fmt.Errorf("Get cart scan: %w", err)
 		}
 		items = append(items, item)

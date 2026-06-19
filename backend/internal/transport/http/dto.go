@@ -47,8 +47,12 @@ type SurveyResponseDTO struct {
 }
 
 type CartItemDTO struct {
-	PerfumeID int `json:"perfume_id"`
-	Quantity  int `json:"quantity"`
+	Perfume  PerfumeDTO `json:"perfume"`
+	Quantity int        `json:"quantity"`
+}
+
+type CartResponseDTO struct {
+	Items []CartItemDTO `json:"items"`
 }
 
 type PerfumeIDRequestDTO struct {

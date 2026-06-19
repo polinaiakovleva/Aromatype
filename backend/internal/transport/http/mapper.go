@@ -56,10 +56,10 @@ func toSurveyResponseDTO(profile domain.Profile) SurveyResponseDTO {
 	}
 }
 
-func toCartItemDTOs(items []domain.CartItem) []CartItemDTO {
+func toCartResponseDTO(items []domain.CartItem) CartResponseDTO {
 	out := make([]CartItemDTO, 0, len(items))
 	for _, it := range items {
-		out = append(out, CartItemDTO{PerfumeID: it.PerfumeID, Quantity: it.Quantity})
+		out = append(out, CartItemDTO{Perfume: toPerfumeDTO(it.Perfume), Quantity: it.Quantity})
 	}
-	return out
+	return CartResponseDTO{Items: out}
 }

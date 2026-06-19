@@ -24,7 +24,7 @@ func (h *CartHandler) Get(c *gin.Context) {
 		respondError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, toCartItemDTOs(items))
+	c.JSON(http.StatusOK, toCartResponseDTO(items))
 }
 
 // POST /api/v1/cart
