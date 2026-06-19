@@ -13,9 +13,7 @@ export function NotesBubbles({ top, middle, base }: Props) {
         <div>
           <p className="notes-group__label">Верхние ноты</p>
           <div className="notes-bubbles">
-            {top.map((n) => (
-              <span key={n} className="note-bubble note-bubble--top">{n}</span>
-            ))}
+            {top.map((n) => <span key={n} className="note-bubble note-bubble--top">{n}</span>)}
           </div>
         </div>
       )}
@@ -23,9 +21,7 @@ export function NotesBubbles({ top, middle, base }: Props) {
         <div>
           <p className="notes-group__label">Сердце</p>
           <div className="notes-bubbles">
-            {middle.map((n) => (
-              <span key={n} className="note-bubble note-bubble--middle">{n}</span>
-            ))}
+            {middle.map((n) => <span key={n} className="note-bubble note-bubble--middle">{n}</span>)}
           </div>
         </div>
       )}
@@ -33,9 +29,7 @@ export function NotesBubbles({ top, middle, base }: Props) {
         <div>
           <p className="notes-group__label">База</p>
           <div className="notes-bubbles">
-            {base.map((n) => (
-              <span key={n} className="note-bubble note-bubble--base">{n}</span>
-            ))}
+            {base.map((n) => <span key={n} className="note-bubble note-bubble--base">{n}</span>)}
           </div>
         </div>
       )}

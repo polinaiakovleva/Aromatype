@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getFavorites, removeFavorite } from '../api/favorites'
+import { getFavorites, removeFavorite } from '../../api/favorites'
 import { PerfumeCard } from '../components/PerfumeCard'
 import { Loader } from '../components/Loader'
 import { LockIcon, HeartOutlineIcon } from '../components/icons'
 import { useAuth } from '../context/AuthContext'
-import type { Perfume } from '../types/api'
+import type { Perfume } from '../../types/api'
 
 export function Favorites() {
   const navigate = useNavigate()
@@ -26,7 +26,6 @@ export function Favorites() {
     try {
       await removeFavorite(id)
     } catch {
-      // revert silently on error — re-fetch to restore
       getFavorites().then(setItems).catch(() => undefined)
     }
   }

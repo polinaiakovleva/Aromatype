@@ -9,3 +9,4 @@ body.json
 .vscode
 backend/server
 seed.sh
+.pnpm-store

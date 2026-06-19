@@ -9,6 +9,10 @@ COPY frontend/package.json frontend/pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
 
 COPY frontend/ .
+
+ARG VITE_TG_BOT_NAME=AromaTypeBot
+ENV VITE_TG_BOT_NAME=$VITE_TG_BOT_NAME
+
 RUN pnpm build
 
 # ---- runtime ----

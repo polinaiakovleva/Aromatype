@@ -1,5 +1,4 @@
-// Контракт с Go-бэком. Любое изменение здесь = изменение в API на беке.
-// Этот файл — точка истины для общения с бэком.
+// Contracts with the Go backend. Any change here = change on the backend.
 
 export interface SurveyAnswers {
   gender: string
@@ -38,9 +37,28 @@ export interface SurveyResponse {
   recommendations: Recommendation[]
 }
 
-// Кастомная ошибка с HTTP-статусом
+export interface CartItem {
+  perfume: Perfume
+  quantity: number
+}
+
+export interface CartResponse {
+  items: CartItem[]
+}
+
+/** Fields returned by the Telegram Login Widget */
+export interface TelegramUser {
+  id: number
+  first_name: string
+  last_name?: string
+  username?: string
+  photo_url?: string
+  auth_date: number
+  hash: string
+}
+
 export class ApiError extends Error {
-  constructor(message: string, public status: number) {
+  constructor(message: string, public readonly status: number) {
     super(message)
     this.name = 'ApiError'
   }

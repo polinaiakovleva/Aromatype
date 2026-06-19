@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { getPerfume } from '../api/perfumes'
-import { addFavorite, removeFavorite, getFavorites } from '../api/favorites'
+import { getPerfume } from '../../api/perfumes'
+import { addFavorite, removeFavorite, getFavorites } from '../../api/favorites'
 import { NotesBubbles } from '../components/NotesBubbles'
 import { Loader } from '../components/Loader'
 import { useCart } from '../context/CartContext'
 import { useAuth } from '../context/AuthContext'
-import type { Perfume } from '../types/api'
+import type { Perfume } from '../../types/api'
 import { BottleIcon } from '../components/icons'
 
 export function PerfumeDetail() {
@@ -69,7 +69,6 @@ export function PerfumeDetail() {
 
   return (
     <>
-      {/* Floating back / actions bar */}
       <div className="detail-header">
         <button
           className="header__icon-btn"
@@ -97,7 +96,6 @@ export function PerfumeDetail() {
       </div>
 
       <main className="page page--no-header">
-        {/* Image */}
         <div className="detail-img-wrap">
           {perfume.image_url ? (
             <img src={perfume.image_url} alt={`${perfume.brand} ${perfume.name}`} className="detail-img" />
@@ -107,7 +105,6 @@ export function PerfumeDetail() {
         </div>
 
         <div className="detail-body">
-          {/* Meta */}
           <div className="detail-meta">
             <div>
               <p className="detail-brand">{perfume.brand}</p>
@@ -116,7 +113,6 @@ export function PerfumeDetail() {
             <span className="detail-price">{perfume.price.toLocaleString('ru-RU')} ₽</span>
           </div>
 
-          {/* Accords */}
           {perfume.accords.length > 0 && (
             <div>
               <p className="notes-group__label">Аккорды</p>
@@ -128,14 +124,12 @@ export function PerfumeDetail() {
             </div>
           )}
 
-          {/* Note pyramid */}
           <NotesBubbles
             top={perfume.notes_top}
             middle={perfume.notes_middle}
             base={perfume.notes_base}
           />
 
-          {/* Description */}
           {perfume.description && (
             <div>
               <p className="notes-group__label">Описание</p>
@@ -143,14 +137,12 @@ export function PerfumeDetail() {
             </div>
           )}
 
-          {/* Gender */}
           <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>
             Пол: {perfume.gender}
           </p>
         </div>
       </main>
 
-      {/* Sticky CTA */}
       <div className="detail-cta">
         {user ? (
           <button

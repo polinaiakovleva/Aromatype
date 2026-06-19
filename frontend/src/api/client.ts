@@ -1,62 +1,81 @@
+import axios, { AxiosError } from 'axios'
 import { ApiError } from '../types/api'
-import { mockSurvey } from './mocks/survey'
 
-const USE_MOCK = false
-const BASE_URL = '/api/v1'
+// ── Public API client (/api/v1) ─────────────────────────────────────────────
+// Used by both TMA (survey) and web (catalogue). 120s timeout for LLM calls.
+const publicApi = axios.create({
+  baseURL: '/api/v1',
+  timeout: 120_000,
+  headers: { 'Content-Type': 'application/json' },
+})
 
-type MockHandler = (path: string, options: RequestInit) => Promise<unknown>
+// Attach Telegram initData when running inside the Mini App
+publicApi.interceptors.request.use((config) => {
+  const initData = window.Telegram?.WebApp?.initData
+  if (initData) {
+    config.headers['X-Telegram-Init-Data'] = initData
+  }
+  return config
+})
 
-const MOCKS: Record<string, MockHandler> = {
-  'POST /survey': (_path, opts) =>
-    mockSurvey(JSON.parse(typeof opts.body === 'string' ? opts.body : '{}')),
+// ── Web marketplace client (/api/web) ────────────────────────────────────────
+// JWT Bearer token from localStorage. 30s timeout.
+const webApi = axios.create({
+  baseURL: '/api/web',
+  timeout: 30_000,
+  headers: { 'Content-Type': 'application/json' },
+})
+
+webApi.interceptors.request.use((config) => {
+  const token = localStorage.getItem('jwt_token')
+  if (token) {
+    config.headers['Authorization'] = `Bearer ${token}`
+  }
+  return config
+})
+
+// ── Error normalisation ──────────────────────────────────────────────────────
+function toApiError(err: unknown): never {
+  if (err instanceof AxiosError) {
+    const data = err.response?.data as Record<string, unknown> | undefined
+    const detail = data?.detail ?? data?.error ?? data?.message
+    const message = typeof detail === 'string' ? detail : `Ошибка ${err.response?.status ?? 0}`
+    throw new ApiError(message, err.response?.status ?? 0)
+  }
+  throw err
 }
 
-/**
- * @param path — путь относительно BASE_URL, например '/survey'
- * @param options — стандартный RequestInit
- */
-export async function request(path: string, options: RequestInit = {}): Promise<unknown> {
-  if (USE_MOCK) {
-    const key = `${options.method ?? 'GET'} ${path}`
-    const handler = MOCKS[key]
-    if (!handler) throw new ApiError(`Mock не найден: ${key}`, 0)
-    return handler(path, options)
-  }
-
-  const controller = new AbortController()
-  const timeoutId = setTimeout(() => controller.abort(), 120_000)
-
+// ── Public request (/api/v1) ─────────────────────────────────────────────────
+export async function request<T>(
+  path: string,
+  options: { method?: string; body?: unknown } = {},
+): Promise<T> {
   try {
-    const res = await fetch(`${BASE_URL}${path}`, {
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Telegram-Init-Data': window.Telegram?.WebApp?.initData ?? '',
-        ...(options.headers ?? {}),
-      },
-      signal: controller.signal,
-      ...options,
+    const { data } = await publicApi.request<T>({
+      url: path,
+      method: options.method ?? 'GET',
+      data: options.body,
     })
-
-    clearTimeout(timeoutId)
-
-    if (!res.ok) {
-      let message = `Ошибка ${res.status}`
-      try {
-        const body = await res.json() as Record<string, unknown>
-        const extracted = body['detail'] ?? body['error'] ?? body['message']
-        if (typeof extracted === 'string') message = extracted
-      } catch {
-        // тело не JSON — оставляем fallback
-      }
-      throw new ApiError(message, res.status)
-    }
-
-    return res.json()
+    return data
   } catch (err) {
-    clearTimeout(timeoutId)
-    if (err instanceof Error && err.name === 'AbortError') {
-      throw new ApiError('Запрос занял слишком долго. Попробуй ещё раз.', 0)
-    }
-    throw err
+    return toApiError(err)
+  }
+}
+
+// ── Protected web request (/api/web) ─────────────────────────────────────────
+export async function webRequest<T>(
+  path: string,
+  options: { method?: string; body?: unknown } = {},
+): Promise<T> {
+  try {
+    const res = await webApi.request<T>({
+      url: path,
+      method: options.method ?? 'GET',
+      data: options.body,
+    })
+    if (res.status === 204) return undefined as T
+    return res.data
+  } catch (err) {
+    return toApiError(err)
   }
 }

@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import type { MouseEvent } from 'react'
-import type { Perfume } from '../types/api'
+import type { Perfume } from '../../types/api'
 import { BottleIcon } from './icons'
 
 interface Props {
@@ -29,12 +29,7 @@ export function PerfumeCard({ perfume, index = 0, isFav = false, onFavToggle }: 
     >
       <div className="perfume-card__img-wrap">
         {perfume.image_url ? (
-          <img
-            src={perfume.image_url}
-            alt={`${perfume.brand} ${perfume.name}`}
-            className="perfume-card__img"
-            loading="lazy"
-          />
+          <img src={perfume.image_url} alt={`${perfume.brand} ${perfume.name}`} className="perfume-card__img" loading="lazy" />
         ) : (
           <div className="perfume-card__img-placeholder"><BottleIcon size={40} /></div>
         )}
@@ -50,7 +45,6 @@ export function PerfumeCard({ perfume, index = 0, isFav = false, onFavToggle }: 
           </button>
         )}
       </div>
-
       <div className="perfume-card__body">
         <span className="perfume-card__brand">{perfume.brand}</span>
         <span className="perfume-card__name">{perfume.name}</span>

@@ -6,7 +6,6 @@ import { BottleIcon, BagIcon } from './icons'
 export function CartSheet() {
   const { open, closeCart, items, total, loading, increment, decrement, remove } = useCart()
 
-  // Блокируем скролл body когда корзина открыта
   useEffect(() => {
     if (open) {
       document.body.style.overflow = 'hidden'
@@ -46,45 +45,25 @@ export function CartSheet() {
             items.map((item) => (
               <div key={item.perfume.id} className="cart-item">
                 {item.perfume.image_url ? (
-                  <img
-                    src={item.perfume.image_url}
-                    alt={item.perfume.name}
-                    className="cart-item__img"
-                  />
+                  <img src={item.perfume.image_url} alt={item.perfume.name} className="cart-item__img" />
                 ) : (
                   <div className="cart-item__img-placeholder"><BottleIcon size={36} /></div>
                 )}
-
                 <div className="cart-item__info">
                   <p className="cart-item__brand">{item.perfume.brand}</p>
                   <p className="cart-item__name">{item.perfume.name}</p>
-                  <p className="cart-item__price">
-                    {(item.perfume.price * item.quantity).toLocaleString('ru-RU')} ₽
-                  </p>
+                  <p className="cart-item__price">{(item.perfume.price * item.quantity).toLocaleString('ru-RU')} ₽</p>
                 </div>
-
                 <div className="cart-item__qty">
                   <button
                     className="cart-item__qty-btn"
-                    onClick={() => {
-                      if (item.quantity <= 1) {
-                        void remove(item.perfume.id)
-                      } else {
-                        void decrement(item.perfume.id)
-                      }
-                    }}
+                    onClick={() => { if (item.quantity <= 1) void remove(item.perfume.id); else void decrement(item.perfume.id) }}
                     aria-label="Уменьшить"
                   >
                     {item.quantity <= 1 ? '✕' : '−'}
                   </button>
                   <span className="cart-item__qty-num">{item.quantity}</span>
-                  <button
-                    className="cart-item__qty-btn"
-                    onClick={() => void increment(item.perfume.id)}
-                    aria-label="Увеличить"
-                  >
-                    +
-                  </button>
+                  <button className="cart-item__qty-btn" onClick={() => void increment(item.perfume.id)} aria-label="Увеличить">+</button>
                 </div>
               </div>
             ))
@@ -97,9 +76,7 @@ export function CartSheet() {
               <span className="cart-sheet__total-label">Итого</span>
               <span className="cart-sheet__total-price">{total.toLocaleString('ru-RU')} ₽</span>
             </div>
-            <button className="btn btn--primary btn--full">
-              Оформить заказ
-            </button>
+            <button className="btn btn--primary btn--full">Оформить заказ</button>
           </div>
         )}
       </div>

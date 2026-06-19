@@ -1,4 +1,5 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import './styles.css'
+import { Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { CartProvider } from './context/CartContext'
 import { Header } from './components/Header'
@@ -29,14 +30,13 @@ function Layout() {
   )
 }
 
-export default function App() {
+// No BrowserRouter here — provided by src/main.tsx
+export function WebApp() {
   return (
-    <BrowserRouter>
-      <AuthProvider>
-        <CartProvider>
-          <Layout />
-        </CartProvider>
-      </AuthProvider>
-    </BrowserRouter>
+    <AuthProvider>
+      <CartProvider>
+        <Layout />
+      </CartProvider>
+    </AuthProvider>
   )
 }

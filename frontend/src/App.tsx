@@ -1,16 +1,9 @@
-import { Routes, Route } from 'react-router-dom'
-import Welcome from './pages/Welcome'
-import Survey from './pages/Survey'
-import Loading from './pages/Loading'
-import Results from './pages/Results'
+import { TMAApp } from './tma/App'
+import { WebApp } from './web/App'
+
+// Detect Telegram Mini App: initData is non-empty only inside Telegram
+const isTMA = Boolean(window.Telegram?.WebApp?.initData)
 
 export default function App() {
-  return (
-    <Routes>
-      <Route path="/"        element={<Welcome />} />
-      <Route path="/survey"  element={<Survey />} />
-      <Route path="/loading" element={<Loading />} />
-      <Route path="/results" element={<Results />} />
-    </Routes>
-  )
+  return isTMA ? <TMAApp /> : <WebApp />
 }

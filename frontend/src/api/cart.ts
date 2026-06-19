@@ -6,10 +6,7 @@ export function getCart(): Promise<CartResponse> {
 }
 
 export function addToCart(perfumeId: number): Promise<void> {
-  return webRequest<void>('/cart', {
-    method: 'POST',
-    body: JSON.stringify({ perfume_id: perfumeId }),
-  })
+  return webRequest<void>('/cart', { method: 'POST', body: { perfume_id: perfumeId } })
 }
 
 export function incrementCart(perfumeId: number): Promise<void> {

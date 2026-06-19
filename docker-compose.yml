@@ -44,20 +44,10 @@ services:
       context: .
       dockerfile: frontend/Dockerfile
       network: host
-    ports:
-      - "80:80"
-    depends_on:
-      - server
-
-  webfrontend:
-    build:
-      context: .
-      dockerfile: webfrontend/Dockerfile
-      network: host
       args:
         VITE_TG_BOT_NAME: ${VITE_TG_BOT_NAME:-AromaTypeBot}
     ports:
-      - "3000:80"
+      - "80:80"
     depends_on:
       - server
 

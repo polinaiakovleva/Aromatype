@@ -1,11 +1,11 @@
 import { useEffect, useState, useMemo } from 'react'
-import { listPerfumes } from '../api/perfumes'
-import { addFavorite, removeFavorite, getFavorites } from '../api/favorites'
+import { listPerfumes } from '../../api/perfumes'
+import { addFavorite, removeFavorite, getFavorites } from '../../api/favorites'
 import { PerfumeCard } from '../components/PerfumeCard'
 import { Loader } from '../components/Loader'
-import { SearchEmptyIcon, LeafIcon } from '../components/icons'
+import { SearchEmptyIcon } from '../components/icons'
 import { useAuth } from '../context/AuthContext'
-import type { Perfume } from '../types/api'
+import type { Perfume } from '../../types/api'
 
 const GENDER_FILTERS = [
   { label: 'Все',    value: '' },
@@ -63,7 +63,6 @@ export function Catalog() {
       if (isFav) await removeFavorite(id)
       else await addFavorite(id)
     } catch {
-      // revert
       setFavIds((prev) => {
         const next = new Set(prev)
         isFav ? next.add(id) : next.delete(id)
@@ -74,7 +73,6 @@ export function Catalog() {
 
   return (
     <main className="page">
-      {/* Search */}
       <div className="search-bar">
         <svg className="search-bar__icon" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <circle cx="11" cy="11" r="8" />
@@ -89,7 +87,6 @@ export function Catalog() {
         />
       </div>
 
-      {/* Gender filter */}
       <div className="filter-tabs">
         {GENDER_FILTERS.map((f) => (
           <button

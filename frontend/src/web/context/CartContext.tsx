@@ -1,10 +1,10 @@
 import {
   createContext, useContext, useState, useCallback, type ReactNode,
 } from 'react'
-import type { CartItem } from '../types/api'
+import type { CartItem } from '../../types/api'
 import {
   getCart, addToCart, incrementCart, decrementCart, removeFromCart,
-} from '../api/cart'
+} from '../../api/cart'
 import { useAuth } from './AuthContext'
 
 interface CartContextValue {
@@ -40,7 +40,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       const data = await getCart()
       setItems(data.items ?? [])
     } catch {
-      // Silently fail — user sees empty cart
+      // silently fail — user sees empty cart
     } finally {
       setLoading(false)
     }

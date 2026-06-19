@@ -1,20 +1,52 @@
-import { useEffect, useRef } from 'react'
-import { useTelegramAuth } from '../hooks/useTelegramAuth'
+import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
+import { telegramLogin } from '../../api/auth'
 import { FlowerLogoIcon } from '../components/icons'
+import type { TelegramUser } from '../../types/api'
 
 const BOT_NAME: string = (import.meta.env.VITE_TG_BOT_NAME as string | undefined) ?? 'AromaTypeBot'
 
 export function Profile() {
-  const { user, logout } = useAuth()
+  const { user, login, logout } = useAuth()
   const { openCart } = useCart()
   const loginRef = useRef<HTMLDivElement>(null)
+  const [authError, setAuthError] = useState<string | null>(null)
+  const [authLoading, setAuthLoading] = useState(false)
 
-  // Регистрируем глобальный коллбэк для виджета
-  useTelegramAuth()
+  // Handle redirect-based auth: Telegram appends params to the URL after auth
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const hash = params.get('hash')
+    if (!hash || user) return
 
-  // Вставляем скрипт Telegram Login Widget если не авторизован
+    const fields: Record<string, string> = {}
+    params.forEach((v, k) => { fields[k] = v })
+
+    setAuthLoading(true)
+    telegramLogin(fields as unknown as TelegramUser)
+      .then(({ token, telegram_id }) => {
+        const tgUser: TelegramUser = {
+          id: telegram_id,
+          first_name: params.get('first_name') ?? '',
+          last_name: params.get('last_name') ?? undefined,
+          username: params.get('username') ?? undefined,
+          photo_url: params.get('photo_url') ?? undefined,
+          auth_date: Number(params.get('auth_date')),
+          hash,
+        }
+        login(tgUser, token)
+        // Clean URL so refresh doesn't re-process the params
+        window.history.replaceState({}, '', '/profile')
+      })
+      .catch((err) => {
+        setAuthError(err instanceof Error ? err.message : 'Ошибка авторизации')
+        window.history.replaceState({}, '', '/profile')
+      })
+      .finally(() => setAuthLoading(false))
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])  // run once on mount only
+
   useEffect(() => {
     const container = loginRef.current
     if (!container || user) return
@@ -23,7 +55,8 @@ export function Profile() {
     script.src = 'https://telegram.org/js/telegram-widget.js?22'
     script.setAttribute('data-telegram-login', BOT_NAME)
     script.setAttribute('data-size', 'large')
-    script.setAttribute('data-onauth', 'onTelegramAuth')
+    // data-auth-url = full-page redirect after auth (no popup/window.opener needed)
+    script.setAttribute('data-auth-url', `${window.location.origin}/profile`)
     script.setAttribute('data-request-access', 'write')
     script.setAttribute('data-radius', '12')
     script.async = true
@@ -43,7 +76,25 @@ export function Profile() {
           <p className="login-sub">
             Авторизация через Telegram — быстро и без паролей
           </p>
-          <div ref={loginRef} />
+          {authLoading ? (
+            <p style={{ fontSize: 14, color: 'var(--text-muted)', marginTop: 16 }}>Входим…</p>
+          ) : (
+            <div ref={loginRef} />
+          )}
+
+          {authError && (
+            <div style={{ marginTop: 16, textAlign: 'center' }}>
+              <p style={{ color: 'var(--accent)', fontSize: 14, marginBottom: 12 }}>
+                {authError}
+              </p>
+              <button
+                className="btn btn--outline"
+                onClick={() => window.location.reload()}
+              >
+                Попробовать ещё раз
+              </button>
+            </div>
+          )}
         </div>
       </main>
     )
@@ -53,7 +104,6 @@ export function Profile() {
 
   return (
     <main className="page">
-      {/* Profile header */}
       <div className="profile-header">
         {user.photo_url ? (
           <img src={user.photo_url} alt={displayName} className="profile-avatar" referrerPolicy="no-referrer" />
@@ -70,7 +120,6 @@ export function Profile() {
         </div>
       </div>
 
-      {/* Menu */}
       <nav className="profile-menu">
         <button className="profile-menu-item" onClick={openCart}>
           <span className="profile-menu-item__icon">
