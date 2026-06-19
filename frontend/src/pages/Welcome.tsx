@@ -1,13 +1,10 @@
 import { useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useMainButton } from '../hooks/useTelegram'
 
 export default function Welcome() {
   const navigate = useNavigate()
 
   const handleStart = useCallback(() => navigate('/survey'), [navigate])
-
-  useMainButton({ text: 'Начать подбор', onClick: handleStart })
 
   return (
     <div className="screen welcome">
@@ -27,7 +24,6 @@ export default function Welcome() {
         <li>Объяснение — почему именно эти</li>
       </ul>
 
-      {/* Запасная кнопка — для тестирования вне Telegram */}
       <button className="btn-fallback" onClick={handleStart}>
         Начать подбор
       </button>
