@@ -2,6 +2,8 @@ package usecase
 
 import (
 	"context"
+
+	"aromatype/internal/domain"
 )
 
 type FavoriteService struct {
@@ -12,7 +14,7 @@ func NewFavoriteService(favorites FavoriteRepository) *FavoriteService {
 	return &FavoriteService{favorites: favorites}
 }
 
-func (s *FavoriteService) GetFavorites(ctx context.Context, telegramID int64) ([]int, error) {
+func (s *FavoriteService) GetFavorites(ctx context.Context, telegramID int64) ([]domain.Perfume, error) {
 	return s.favorites.Get(ctx, telegramID)
 }
 

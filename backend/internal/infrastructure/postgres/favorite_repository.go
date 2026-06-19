@@ -18,12 +18,14 @@ func NewFavoriteRepository(pool *pgxpool.Pool) *FavoriteRepository {
 }
 
 
-func (r *FavoriteRepository) Get(ctx context.Context, telegramID int64) ([]int, error) {
+func (r *FavoriteRepository) Get(ctx context.Context, telegramID int64) ([]domain.Perfume, error) {
 	rows, err := r.pool.Query(ctx, `
-		SELECT perfume_id
-		FROM favorites
-		WHERE user_id = (SELECT id FROM users WHERE telegram_id = $1)
-		ORDER BY perfume_id`,
+		SELECT p.id, p.name, p.brand, p.image_url, p.description, p.gender,
+		       p.price, p.accords, p.notes_top, p.notes_middle, p.notes_base
+		FROM favorites f
+		JOIN perfumes p ON p.id = f.perfume_id
+		WHERE f.user_id = (SELECT id FROM users WHERE telegram_id = $1)
+		ORDER BY p.id`,
 		telegramID,
 	)
 	if err != nil {
@@ -31,18 +33,21 @@ func (r *FavoriteRepository) Get(ctx context.Context, telegramID int64) ([]int, 
 	}
 	defer rows.Close()
 
-	ids := make([]int, 0)
+	perfumes := make([]domain.Perfume, 0)
 	for rows.Next() {
-		var id int
-		if err := rows.Scan(&id); err != nil {
+		var p domain.Perfume
+		if err := rows.Scan(
+			&p.ID, &p.Name, &p.Brand, &p.ImageURL, &p.Description, &p.Gender,
+			&p.Price, &p.Accords, &p.NotesTop, &p.NotesMiddle, &p.NotesBase,
+		); err != nil {
 			return nil, fmt.Errorf("Get favorites scan: %w", err)
 		}
-		ids = append(ids, id)
+		perfumes = append(perfumes, p)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("Get favorites rows: %w", err)
 	}
-	return ids, nil
+	return perfumes, nil
 }
 
 func (r *FavoriteRepository) Add(ctx context.Context, telegramID int64, perfumeID int) error {

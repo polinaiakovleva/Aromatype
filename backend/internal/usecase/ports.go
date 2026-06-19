@@ -22,7 +22,7 @@ type CartRepository interface {
 }
 
 type FavoriteRepository interface {
-	Get(ctx context.Context, telegramID int64) ([]int, error)
+	Get(ctx context.Context, telegramID int64) ([]domain.Perfume, error)
 	Add(ctx context.Context, telegramID int64, perfumeID int) error
 	Remove(ctx context.Context, telegramID int64, perfumeID int) error
 }

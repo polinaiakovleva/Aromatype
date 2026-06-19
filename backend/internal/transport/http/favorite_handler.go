@@ -18,12 +18,12 @@ func NewFavoriteHandler(favorites *usecase.FavoriteService) *FavoriteHandler {
 
 // GET /api/v1/favorites
 func (h *FavoriteHandler) Get(c *gin.Context) {
-	ids, err := h.favorites.GetFavorites(c.Request.Context(), telegramID(c))
+	perfumes, err := h.favorites.GetFavorites(c.Request.Context(), telegramID(c))
 	if err != nil {
 		respondError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, ids)
+	c.JSON(http.StatusOK, toPerfumeDTOs(perfumes))
 }
 
 // POST /api/v1/favorites

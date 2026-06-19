@@ -1,34 +1,75 @@
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useCart } from '../context/CartContext'
 import { Loader } from './Loader'
 import { BottleIcon, BagIcon } from './icons'
 
 export function CartSheet() {
   const { open, closeCart, items, total, loading, increment, decrement, remove } = useCart()
+  const [expanded, setExpanded] = useState(false)
+  const sheetRef = useRef<HTMLDivElement>(null)
+  const touchStartY = useRef(0)
+  const touchDeltaY = useRef(0)
 
   useEffect(() => {
     if (open) {
       document.body.style.overflow = 'hidden'
     } else {
       document.body.style.overflow = ''
+      setExpanded(false)
     }
     return () => { document.body.style.overflow = '' }
   }, [open])
+
+  function onTouchStart(e: React.TouchEvent) {
+    touchStartY.current = e.touches[0].clientY
+    touchDeltaY.current = 0
+  }
+
+  function onTouchMove(e: React.TouchEvent) {
+    touchDeltaY.current = e.touches[0].clientY - touchStartY.current
+    if (sheetRef.current) {
+      const clamp = Math.max(-60, Math.min(touchDeltaY.current, 200))
+      sheetRef.current.style.transform = `translateX(-50%) translateY(${clamp}px)`
+    }
+  }
+
+  function onTouchEnd() {
+    if (sheetRef.current) {
+      sheetRef.current.style.transform = ''
+    }
+    if (touchDeltaY.current > 80) {
+      closeCart()
+    } else if (touchDeltaY.current < -40) {
+      setExpanded(true)
+    } else if (touchDeltaY.current > 40 && expanded) {
+      setExpanded(false)
+    }
+  }
 
   if (!open) return null
 
   return (
     <>
       <div className="cart-overlay" onClick={closeCart} />
-      <div className="cart-sheet" role="dialog" aria-label="Корзина">
-        <div className="cart-sheet__handle" />
+      <div
+        ref={sheetRef}
+        className={`cart-sheet${expanded ? ' cart-sheet--expanded' : ''}`}
+        role="dialog"
+        aria-label="Корзина"
+      >
+        <div
+          className="cart-sheet__handle"
+          onTouchStart={onTouchStart}
+          onTouchMove={onTouchMove}
+          onTouchEnd={onTouchEnd}
+        />
 
         <div className="cart-sheet__header">
           <h2 className="cart-sheet__title">Корзина</h2>
           <button className="cart-sheet__close" onClick={closeCart} aria-label="Закрыть">
-            <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <line x1="2" y1="2" x2="14" y2="14" />
-              <line x1="14" y1="2" x2="2" y2="14" />
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <line x1="3" y1="3" x2="21" y2="21" />
+              <line x1="21" y1="3" x2="3" y2="21" />
             </svg>
           </button>
         </div>
