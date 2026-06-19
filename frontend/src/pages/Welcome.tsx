@@ -13,8 +13,8 @@ export default function Welcome() {
     <div className="screen welcome">
       <div className="welcome-logo">
         <svg width="84" height="84" viewBox="0 0 72 72" fill="none">
-          <path d="M36 13C36 13 15 33 15 44.5C15 55.5 24.7 65 36 65C47.3 65 57 55.5 57 44.5C57 33 36 13 36 13Z" fill="#EEEDFE" stroke="#7F77DD" strokeWidth="1.5"/>
-          <path d="M27 47C27 42 30.5 37.5 33.5 35.5" stroke="#AFA9EC" strokeWidth="2" strokeLinecap="round"/>
+          <path d="M36 13C36 13 15 33 15 44.5C15 55.5 24.7 65 36 65C47.3 65 57 55.5 57 44.5C57 33 36 13 36 13Z" fill="#f5e8e4" stroke="#6b2737" strokeWidth="1.5"/>
+          <path d="M27 47C27 42 30.5 37.5 33.5 35.5" stroke="#c4a09a" strokeWidth="2" strokeLinecap="round"/>
         </svg>
       </div>
 

@@ -28,6 +28,21 @@ export function useMainButton({ text, onClick, show = true }: MainButtonOptions)
   }, [text, onClick, show])
 }
 
+/**
+ * Opens a URL on the website (e.g. a product page) from inside the Mini App.
+ * Telegram's webview can't navigate the SPA router to a web-only route, so we
+ * always escape to the system browser via Telegram's openLink. Falls back to
+ * window.open when running outside Telegram (e.g. local testing).
+ */
+export function openExternalLink(url: string): void {
+  const tg = window.Telegram?.WebApp
+  if (tg?.openLink) {
+    tg.openLink(url)
+  } else {
+    window.open(url, '_blank', 'noopener,noreferrer')
+  }
+}
+
 export function useBackButton(onClick: () => void): void {
   useEffect(() => {
     const tg = window.Telegram?.WebApp

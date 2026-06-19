@@ -54,7 +54,7 @@ export default function Loading() {
         <button className="btn-fallback" onClick={handleRetry}>
           ↻ Попробовать снова
         </button>
-        <button className="btn-fallback" style={{ marginTop: 8, background: 'var(--tg-second)', color: 'var(--tg-text)' }} onClick={() => navigate(-1)}>
+        <button className="btn-secondary" onClick={() => navigate(-1)}>
           ← К опросу
         </button>
       </div>

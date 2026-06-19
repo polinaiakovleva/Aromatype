@@ -14,6 +14,7 @@ interface TelegramWebApp {
   ready(): void
   expand(): void
   setHeaderColor(color: 'bg_color' | 'secondary_bg_color' | `#${string}`): void
+  openLink(url: string, options?: { try_instant_view?: boolean }): void
   initData: string
   initDataUnsafe: Record<string, unknown>
   MainButton: TelegramButton

@@ -1,4 +1,5 @@
 import type { Recommendation } from '../types/api'
+import { openExternalLink } from '../hooks/useTelegram'
 
 interface PerfumeCardProps {
   recommendation: Recommendation
@@ -7,6 +8,10 @@ interface PerfumeCardProps {
 export default function PerfumeCard({ recommendation }: PerfumeCardProps) {
   const { perfume, reason } = recommendation
   const notes = [...perfume.notes_top, ...perfume.notes_middle, ...perfume.notes_base]
+
+  function handleBuy(): void {
+    openExternalLink(`${window.location.origin}/perfume/${perfume.id}`)
+  }
 
   return (
     <div className="perfume-card">
@@ -20,6 +25,10 @@ export default function PerfumeCard({ recommendation }: PerfumeCardProps) {
       </div>
 
       <p className="reason">{reason}</p>
+
+      <button className="btn-buy" onClick={handleBuy}>
+        Смотреть в магазине
+      </button>
     </div>
   )
 }
