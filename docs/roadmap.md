@@ -7,7 +7,7 @@ document, updated as scope is refined and delivered.
 
 ## MVP v1 — TMA core flow + Web shop foundation (current)
 
-**Status:** In progress — Sprint 1 (see [Sprint 1 milestone](FILL: milestone link))
+**Status:** Done — delivered in Sprint 1 (see [Sprint 1 milestone](https://gitlab.pg.innopolis.university/n.ionov/aromatype/-/milestones/1))
 
 **Goal:** Deliver the complete TMA recommendation flow and the web shop foundation needed
 for a user to discover, browse, and add fragrances to a cart.
