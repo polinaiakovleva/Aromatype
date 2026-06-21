@@ -16,11 +16,10 @@ func NewService(secret string) *Service {
 }
 
 // Issue generates a signed JWT for the given Telegram user ID.
-// Claims: sub = telegramID (as string), exp = 24h from now.
 func (s *Service) Issue(telegramID int64) (string, error) {
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
 		"sub": fmt.Sprintf("%d", telegramID),
-		"exp": time.Now().Add(24 * time.Hour).Unix(),
+		"exp": time.Now().Add(60 * 24 * time.Hour).Unix(),
 		"iat": time.Now().Unix(),
 	})
 	return token.SignedString(s.secret)
