@@ -74,6 +74,7 @@ func NewRouter(h Handlers) *gin.Engine {
 			protected.DELETE("/favorites/:id", h.Favorite.Remove)
 
 			protected.POST("/orders", h.Order.CreateOrder)
+			protected.GET("/orders", h.Order.GetOrders)
 		}
 	}
 

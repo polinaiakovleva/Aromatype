@@ -58,3 +58,12 @@ type CartResponseDTO struct {
 type PerfumeIDRequestDTO struct {
 	PerfumeID int `json:"perfume_id"`
 }
+
+type OrderDTO struct {
+	ID          int    `json:"id"`
+	PerfumeID   int    `json:"perfume_id"`
+	Status      string `json:"status"`
+	AmountCents int    `json:"amount_cents"`
+	Currency    string `json:"currency"`
+	CreatedAt   string `json:"created_at"`
+}

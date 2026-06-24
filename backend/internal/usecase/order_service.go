@@ -23,3 +23,7 @@ func (s *OrderService) CreateOrder(ctx context.Context, telegramID int64, perfum
 	}
 	return s.orders.Create(ctx, telegramID, perfumeID, amountCents, currency)
 }
+
+func (s *OrderService) GetUserOrders(ctx context.Context, telegramID int64) ([]domain.Order, error) {
+	return s.orders.GetByUser(ctx, telegramID)
+}

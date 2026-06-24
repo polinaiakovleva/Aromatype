@@ -18,6 +18,10 @@ func (s *CatalogService) ListPerfumes(ctx context.Context) ([]domain.Perfume, er
 	return s.perfumes.GetAll(ctx)
 }
 
+func (s *CatalogService) ListPerfumesPaged(ctx context.Context, limit, offset int) ([]domain.Perfume, int, error) {
+	return s.perfumes.GetPage(ctx, limit, offset)
+}
+
 func (s *CatalogService) GetPerfume(ctx context.Context, id int) (domain.Perfume, error) {
 	return s.perfumes.GetByID(ctx, id)
 }

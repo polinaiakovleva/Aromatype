@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { getPerfume } from '../../api/perfumes'
-import { addFavorite, removeFavorite, getFavorites } from '../../api/favorites'
 import { NotesBubbles } from '../components/NotesBubbles'
 import { Loader } from '../components/Loader'
 import { useCart } from '../context/CartContext'
 import { useAuth } from '../context/AuthContext'
+import { useFavorites } from '../context/FavoritesContext'
 import type { Perfume } from '../../types/api'
 import { BottleIcon } from '../components/icons'
 
@@ -14,11 +14,13 @@ export function PerfumeDetail() {
   const navigate = useNavigate()
   const { user } = useAuth()
   const { add, loading: cartLoading } = useCart()
+  const { favIds, toggle: toggleFav } = useFavorites()
 
   const [perfume, setPerfume] = useState<Perfume | null>(null)
   const [loading, setLoading] = useState(true)
-  const [isFav, setIsFav] = useState(false)
   const [adding, setAdding] = useState(false)
+
+  const isFav = perfume != null && favIds.has(perfume.id)
 
   useEffect(() => {
     if (!id) return
@@ -27,25 +29,6 @@ export function PerfumeDetail() {
       .catch(() => navigate('/catalog', { replace: true }))
       .finally(() => setLoading(false))
   }, [id, navigate])
-
-  useEffect(() => {
-    if (!user || !id) return
-    getFavorites()
-      .then((favs) => setIsFav(favs.some((f) => f.id === Number(id))))
-      .catch(() => undefined)
-  }, [user, id])
-
-  async function handleFavToggle() {
-    if (!user || !perfume) return
-    const prev = isFav
-    setIsFav(!prev)
-    try {
-      if (prev) await removeFavorite(perfume.id)
-      else await addFavorite(perfume.id)
-    } catch {
-      setIsFav(prev)
-    }
-  }
 
   async function handleAddToCart() {
     if (!perfume) return
@@ -84,7 +67,7 @@ export function PerfumeDetail() {
         {user && (
           <button
             className="header__icon-btn"
-            onClick={() => void handleFavToggle()}
+            onClick={() => perfume && void toggleFav(perfume.id)}
             aria-label={isFav ? 'Убрать из избранного' : 'В избранное'}
             style={{ background: 'rgba(250,247,245,0.85)', backdropFilter: 'blur(8px)', borderRadius: 'var(--radius-pill)', color: isFav ? 'var(--accent)' : undefined }}
           >

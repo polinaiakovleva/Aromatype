@@ -57,6 +57,22 @@ export interface TelegramUser {
   hash: string
 }
 
+export interface PerfumesPage {
+  items: Perfume[]
+  total: number
+  limit: number
+  offset: number
+}
+
+export interface Order {
+  id: number
+  perfume_id: number
+  status: string
+  amount_cents: number
+  currency: string
+  created_at: string
+}
+
 export class ApiError extends Error {
   constructor(message: string, public readonly status: number) {
     super(message)

@@ -52,6 +52,28 @@ func (h *OrderHandler) CreateOrder(c *gin.Context) {
 	})
 }
 
+func (h *OrderHandler) GetOrders(c *gin.Context) {
+	tgID := webTelegramID(c)
+	orders, err := h.orders.GetUserOrders(c.Request.Context(), tgID)
+	if err != nil {
+		log.Printf("GetUserOrders error: %v", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"detail": "Ошибка сервера"})
+		return
+	}
+	dtos := make([]OrderDTO, 0, len(orders))
+	for _, o := range orders {
+		dtos = append(dtos, OrderDTO{
+			ID:          o.ID,
+			PerfumeID:   o.PerfumeID,
+			Status:      string(o.Status),
+			AmountCents: o.AmountCents,
+			Currency:    o.Currency,
+			CreatedAt:   o.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
+		})
+	}
+	c.JSON(http.StatusOK, gin.H{"orders": dtos})
+}
+
 func (h *OrderHandler) Webhook(c *gin.Context) {
 	body, _ := io.ReadAll(c.Request.Body)
 	provider := c.GetHeader("X-Payment-Provider")

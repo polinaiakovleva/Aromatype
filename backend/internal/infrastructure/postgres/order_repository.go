@@ -56,6 +56,40 @@ func (r *OrderRepository) GetByID(ctx context.Context, id int) (domain.Order, er
 	return o, nil
 }
 
+func (r *OrderRepository) GetByUser(ctx context.Context, telegramID int64) ([]domain.Order, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT id, user_id, perfume_id, status, amount_cents, currency, provider, provider_ref, created_at, updated_at
+		FROM orders
+		WHERE user_id = (SELECT id FROM users WHERE telegram_id = $1)
+		ORDER BY created_at DESC`,
+		telegramID,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("GetByUser orders: %w", err)
+	}
+	defer rows.Close()
+
+	orders := make([]domain.Order, 0)
+	for rows.Next() {
+		var o domain.Order
+		var provider, providerRef pgtype.Text
+		var perfumeID pgtype.Int4
+		if err := rows.Scan(
+			&o.ID, &o.UserID, &perfumeID, &o.Status, &o.AmountCents, &o.Currency,
+			&provider, &providerRef, &o.CreatedAt, &o.UpdatedAt,
+		); err != nil {
+			return nil, fmt.Errorf("GetByUser orders scan: %w", err)
+		}
+		if perfumeID.Valid {
+			o.PerfumeID = int(perfumeID.Int32)
+		}
+		o.Provider = provider.String
+		o.ProviderRef = providerRef.String
+		orders = append(orders, o)
+	}
+	return orders, rows.Err()
+}
+
 func (r *OrderRepository) UpdateStatus(ctx context.Context, id int, status domain.OrderStatus, providerRef string) error {
 	_, err := r.pool.Exec(ctx, `
 		UPDATE orders SET status=$1, provider_ref=$2, updated_at=NOW() WHERE id=$3`,

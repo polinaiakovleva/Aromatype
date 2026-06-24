@@ -1,34 +1,14 @@
-import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getFavorites, removeFavorite } from '../../api/favorites'
 import { PerfumeCard } from '../components/PerfumeCard'
 import { Loader } from '../components/Loader'
 import { LockIcon, HeartOutlineIcon } from '../components/icons'
 import { useAuth } from '../context/AuthContext'
-import type { Perfume } from '../../types/api'
+import { useFavorites } from '../context/FavoritesContext'
 
 export function Favorites() {
   const navigate = useNavigate()
   const { user } = useAuth()
-  const [items, setItems] = useState<Perfume[]>([])
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    if (!user) { setLoading(false); return }
-    getFavorites()
-      .then(setItems)
-      .catch(() => setItems([]))
-      .finally(() => setLoading(false))
-  }, [user])
-
-  async function handleRemove(id: number) {
-    setItems((prev) => prev.filter((p) => p.id !== id))
-    try {
-      await removeFavorite(id)
-    } catch {
-      getFavorites().then(setItems).catch(() => undefined)
-    }
-  }
+  const { favItems, loading, toggle } = useFavorites()
 
   if (!user) {
     return (
@@ -61,7 +41,7 @@ export function Favorites() {
     <main className="page">
       <h1 className="section-title" style={{ marginBottom: 20 }}>Избранное</h1>
 
-      {items.length === 0 ? (
+      {favItems.length === 0 ? (
         <div className="empty-state">
           <span className="empty-state__icon"><HeartOutlineIcon /></span>
           <p className="empty-state__title">Пусто</p>
@@ -76,13 +56,13 @@ export function Favorites() {
         </div>
       ) : (
         <div className="catalog-grid">
-          {items.map((p, i) => (
+          {favItems.map((p, i) => (
             <PerfumeCard
               key={p.id}
               perfume={p}
               index={i}
               isFav={true}
-              onFavToggle={handleRemove}
+              onFavToggle={toggle}
             />
           ))}
         </div>

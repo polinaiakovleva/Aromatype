@@ -4,6 +4,7 @@ import (
 	"aromatype/internal/config"
 	"aromatype/internal/infrastructure/auth"
 	"aromatype/internal/infrastructure/llm"
+	"aromatype/internal/infrastructure/payment"
 	"aromatype/internal/infrastructure/postgres"
 	"aromatype/internal/infrastructure/telegram"
 	transport "aromatype/internal/transport/http"
@@ -37,7 +38,7 @@ func main() {
 	recommendationService := usecase.NewRecommendationService(perfumeRepo, recommender)
 	cartService := usecase.NewCartService(cartRepo)
 	favoriteService := usecase.NewFavoriteService(favoriteRepo)
-	orderService := usecase.NewOrderService(orderRepo, nil)
+	orderService := usecase.NewOrderService(orderRepo, payment.NewStubProvider())
 
 	jwtSvc := auth.NewService(cfg.JWTSecret)
 
