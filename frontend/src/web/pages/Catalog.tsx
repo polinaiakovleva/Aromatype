@@ -1,40 +1,94 @@
-import { useEffect, useState, useMemo } from 'react'
-import { listPerfumes } from '../../api/perfumes'
-import { addFavorite, removeFavorite, getFavorites } from '../../api/favorites'
+import { useEffect, useState, useMemo, useRef, useCallback } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { listPerfumesPaged } from '../../api/perfumes'
 import { PerfumeCard } from '../components/PerfumeCard'
 import { Loader } from '../components/Loader'
 import { SearchEmptyIcon } from '../components/icons'
 import { useAuth } from '../context/AuthContext'
+import { useFavorites } from '../context/FavoritesContext'
 import type { Perfume } from '../../types/api'
 
+const PAGE_SIZE = 24
+
 const GENDER_FILTERS = [
-  { label: 'Все',    value: '' },
+  { label: 'Все',     value: '' },
   { label: 'Женские', value: 'женский' },
   { label: 'Мужские', value: 'мужской' },
   { label: 'Унисекс', value: 'унисекс' },
 ]
 
+const SCROLL_KEY = 'catalog_scroll'
+
 export function Catalog() {
   const { user } = useAuth()
+  const { favIds, toggle: toggleFav } = useFavorites()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [perfumes, setPerfumes] = useState<Perfume[]>([])
-  const [favIds, setFavIds] = useState<Set<number>>(new Set())
+  const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(true)
-  const [search, setSearch] = useState('')
-  const [gender, setGender] = useState('')
+  const [loadingMore, setLoadingMore] = useState(false)
+  const mainRef = useRef<HTMLElement>(null)
 
-  useEffect(() => {
-    listPerfumes()
-      .then(setPerfumes)
-      .catch(() => setPerfumes([]))
-      .finally(() => setLoading(false))
+  const search = searchParams.get('q') ?? ''
+  const gender = searchParams.get('gender') ?? ''
+
+  function setSearch(value: string) {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev)
+      value ? next.set('q', value) : next.delete('q')
+      return next
+    }, { replace: true })
+  }
+
+  function setGender(value: string) {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev)
+      value ? next.set('gender', value) : next.delete('gender')
+      return next
+    }, { replace: true })
+  }
+
+  const loadPage = useCallback((offset: number, append: boolean) => {
+    if (offset === 0) setLoading(true)
+    else setLoadingMore(true)
+
+    listPerfumesPaged(PAGE_SIZE, offset)
+      .then(({ items, total }) => {
+        setPerfumes((prev) => append ? [...prev, ...items] : items)
+        setTotal(total)
+      })
+      .catch(() => {
+        if (!append) setPerfumes([])
+      })
+      .finally(() => {
+        setLoading(false)
+        setLoadingMore(false)
+      })
   }, [])
 
   useEffect(() => {
-    if (!user) return
-    getFavorites()
-      .then((favs) => setFavIds(new Set(favs.map((f) => f.id))))
-      .catch(() => undefined)
-  }, [user])
+    loadPage(0, false)
+  }, [loadPage])
+
+  useEffect(() => {
+    if (loading) return
+    const saved = sessionStorage.getItem(SCROLL_KEY)
+    if (saved) {
+      const el = mainRef.current?.closest('.app-shell') ?? window
+      ;(el as Window).scrollTo?.({ top: Number(saved) })
+      sessionStorage.removeItem(SCROLL_KEY)
+    }
+  }, [loading])
+
+  useEffect(() => {
+    const el = mainRef.current?.closest('.app-shell') ?? window
+    function saveScroll() {
+      const top = el === window ? window.scrollY : (el as Element).scrollTop
+      sessionStorage.setItem(SCROLL_KEY, String(top))
+    }
+    el.addEventListener('scroll', saveScroll, { passive: true })
+    return () => el.removeEventListener('scroll', saveScroll)
+  }, [])
 
   const filtered = useMemo(() => {
     let list = perfumes
@@ -51,28 +105,10 @@ export function Catalog() {
     return list
   }, [perfumes, gender, search])
 
-  async function handleFavToggle(id: number) {
-    if (!user) return
-    const isFav = favIds.has(id)
-    setFavIds((prev) => {
-      const next = new Set(prev)
-      isFav ? next.delete(id) : next.add(id)
-      return next
-    })
-    try {
-      if (isFav) await removeFavorite(id)
-      else await addFavorite(id)
-    } catch {
-      setFavIds((prev) => {
-        const next = new Set(prev)
-        isFav ? next.add(id) : next.delete(id)
-        return next
-      })
-    }
-  }
+  const hasMore = perfumes.length < total
 
   return (
-    <main className="page">
+    <main className="page" ref={mainRef}>
       <div className="search-bar" style={{ marginTop: 12 }}>
         <svg className="search-bar__icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <circle cx="11" cy="11" r="8" />
@@ -116,17 +152,31 @@ export function Catalog() {
           <p className="empty-state__sub">Попробуй другой запрос или сбрось фильтры</p>
         </div>
       ) : (
-        <div className="catalog-grid">
-          {filtered.map((p, i) => (
-            <PerfumeCard
-              key={p.id}
-              perfume={p}
-              index={i}
-              isFav={favIds.has(p.id)}
-              onFavToggle={user ? handleFavToggle : undefined}
-            />
-          ))}
-        </div>
+        <>
+          <div className="catalog-grid">
+            {filtered.map((p, i) => (
+              <PerfumeCard
+                key={p.id}
+                perfume={p}
+                index={i}
+                isFav={favIds.has(p.id)}
+                onFavToggle={user ? toggleFav : undefined}
+              />
+            ))}
+          </div>
+
+          {hasMore && (
+            <div style={{ display: 'flex', justifyContent: 'center', marginTop: 24, marginBottom: 8 }}>
+              <button
+                className="btn btn--outline"
+                onClick={() => loadPage(perfumes.length, true)}
+                disabled={loadingMore}
+              >
+                {loadingMore ? 'Загружаем…' : `Загрузить ещё (${total - perfumes.length})`}
+              </button>
+            </div>
+          )}
+        </>
       )}
     </main>
   )

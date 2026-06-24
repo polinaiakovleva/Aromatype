@@ -34,6 +34,18 @@ webApi.interceptors.request.use((config) => {
   return config
 })
 
+webApi.interceptors.response.use(
+  (res) => res,
+  (err) => {
+    if (err instanceof AxiosError && err.response?.status === 401) {
+      localStorage.removeItem('jwt_token')
+      localStorage.removeItem('tg_user')
+      window.dispatchEvent(new Event('auth:logout'))
+    }
+    return Promise.reject(err)
+  },
+)
+
 // ── Error normalisation ──────────────────────────────────────────────────────
 function toApiError(err: unknown): never {
   if (err instanceof AxiosError) {

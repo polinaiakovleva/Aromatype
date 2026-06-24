@@ -2,6 +2,7 @@ import './styles.css'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { CartProvider } from './context/CartContext'
+import { FavoritesProvider } from './context/FavoritesContext'
 import { Header } from './components/Header'
 import { BottomNav } from './components/BottomNav'
 import { CartSheet } from './components/CartSheet'
@@ -10,6 +11,7 @@ import { Catalog } from './pages/Catalog'
 import { Favorites } from './pages/Favorites'
 import { Profile } from './pages/Profile'
 import { PerfumeDetail } from './pages/PerfumeDetail'
+import { Orders } from './pages/Orders'
 
 function Layout() {
   return (
@@ -21,6 +23,7 @@ function Layout() {
         <Route path="/favorites" element={<Favorites />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/perfume/:id" element={<PerfumeDetail />} />
+        <Route path="/orders" element={<Orders />} />
         <Route path="/survey" element={<Navigate to="/" replace />} />
         <Route path="*" element={<Home />} />
       </Routes>
@@ -35,7 +38,9 @@ export function WebApp() {
   return (
     <AuthProvider>
       <CartProvider>
-        <Layout />
+        <FavoritesProvider>
+          <Layout />
+        </FavoritesProvider>
       </CartProvider>
     </AuthProvider>
   )

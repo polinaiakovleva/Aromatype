@@ -8,6 +8,7 @@ import (
 
 type PerfumeRepository interface {
 	GetAll(ctx context.Context) ([]domain.Perfume, error)
+	GetPage(ctx context.Context, limit, offset int) ([]domain.Perfume, int, error)
 	GetByID(ctx context.Context, id int) (domain.Perfume, error)
 	Create(ctx context.Context, p domain.Perfume) (int, error)
 	Delete(ctx context.Context, id int) error
@@ -38,6 +39,7 @@ type AuthVerifier interface {
 type OrderRepository interface {
 	Create(ctx context.Context, telegramID int64, perfumeID, amountCents int, currency string) (domain.Order, error)
 	GetByID(ctx context.Context, id int) (domain.Order, error)
+	GetByUser(ctx context.Context, telegramID int64) ([]domain.Order, error)
 	UpdateStatus(ctx context.Context, id int, status domain.OrderStatus, providerRef string) error
 }
 

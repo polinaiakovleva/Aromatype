@@ -58,6 +58,33 @@ func (r *PerfumeRepository) GetAll(ctx context.Context) ([]domain.Perfume, error
 	return perfumes, nil
 }
 
+func (r *PerfumeRepository) GetPage(ctx context.Context, limit, offset int) ([]domain.Perfume, int, error) {
+	var total int
+	if err := r.pool.QueryRow(ctx, `SELECT COUNT(*) FROM perfumes`).Scan(&total); err != nil {
+		return nil, 0, fmt.Errorf("GetPage count: %w", err)
+	}
+	rows, err := r.pool.Query(ctx,
+		`SELECT `+perfumeColumns+` FROM perfumes ORDER BY id LIMIT $1 OFFSET $2`,
+		limit, offset,
+	)
+	if err != nil {
+		return nil, 0, fmt.Errorf("GetPage: %w", err)
+	}
+	defer rows.Close()
+	perfumes := make([]domain.Perfume, 0, limit)
+	for rows.Next() {
+		p, err := scanPerfume(rows)
+		if err != nil {
+			return nil, 0, fmt.Errorf("GetPage scan: %w", err)
+		}
+		perfumes = append(perfumes, p)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, 0, fmt.Errorf("GetPage rows: %w", err)
+	}
+	return perfumes, total, nil
+}
+
 func (r *PerfumeRepository) GetByID(ctx context.Context, id int) (domain.Perfume, error) {
 	row := r.pool.QueryRow(ctx, `SELECT `+perfumeColumns+` FROM perfumes WHERE id = $1`, id)
 	p, err := scanPerfume(row)

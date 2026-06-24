@@ -29,8 +29,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([])
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [pendingCount, setPendingCount] = useState(0)
 
-  const itemCount = items.reduce((s, i) => s + i.quantity, 0)
+  const itemCount = items.reduce((s, i) => s + i.quantity, 0) + pendingCount
   const total = items.reduce((s, i) => s + i.perfume.price * i.quantity, 0)
 
   const fetchCart = useCallback(async () => {
@@ -54,9 +55,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const closeCart = useCallback(() => setOpen(false), [])
 
   const add = useCallback(async (id: number) => {
-    await addToCart(id)
-    await fetchCart()
+    setPendingCount((c) => c + 1)
     setOpen(true)
+    try {
+      await addToCart(id)
+      await fetchCart()
+    } finally {
+      setPendingCount((c) => c - 1)
+    }
   }, [fetchCart])
 
   const increment = useCallback(async (id: number) => {

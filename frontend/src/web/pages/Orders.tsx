@@ -1,0 +1,115 @@
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
+import { getOrders } from '../../api/orders'
+import { Loader } from '../components/Loader'
+import { LockIcon } from '../components/icons'
+import type { Order } from '../../types/api'
+
+const STATUS_LABELS: Record<string, string> = {
+  pending:  'Ожидает',
+  paid:     'Оплачен',
+  failed:   'Не удался',
+  refunded: 'Возвращён',
+}
+
+function formatPrice(cents: number, currency: string) {
+  return new Intl.NumberFormat('ru-RU', { style: 'currency', currency, maximumFractionDigits: 0 }).format(cents / 100)
+}
+
+function formatDate(iso: string) {
+  return new Date(iso).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })
+}
+
+export function Orders() {
+  const navigate = useNavigate()
+  const { user } = useAuth()
+  const [orders, setOrders] = useState<Order[]>([])
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!user) return
+    setLoading(true)
+    getOrders()
+      .then(({ orders }) => setOrders(orders))
+      .catch((err) => setError(err instanceof Error ? err.message : 'Ошибка загрузки'))
+      .finally(() => setLoading(false))
+  }, [user])
+
+  if (!user) {
+    return (
+      <main className="page">
+        <div className="empty-state">
+          <span className="empty-state__icon"><LockIcon /></span>
+          <p className="empty-state__title">Войдите в аккаунт</p>
+          <p className="empty-state__sub">Чтобы увидеть историю заказов, нужно авторизоваться</p>
+          <button
+            className="btn btn--primary"
+            style={{ marginTop: 8 }}
+            onClick={() => navigate('/profile')}
+          >
+            Войти через Telegram
+          </button>
+        </div>
+      </main>
+    )
+  }
+
+  if (loading) {
+    return (
+      <main className="page">
+        <Loader text="Загружаем заказы…" />
+      </main>
+    )
+  }
+
+  return (
+    <main className="page">
+      <h1 className="section-title" style={{ marginBottom: 20 }}>Мои заказы</h1>
+
+      {error && (
+        <p style={{ color: 'var(--accent)', fontSize: 14, marginBottom: 16 }}>{error}</p>
+      )}
+
+      {orders.length === 0 && !error ? (
+        <div className="empty-state">
+          <span className="empty-state__icon">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+              <line x1="16" y1="13" x2="8" y2="13" />
+              <line x1="16" y1="17" x2="8" y2="17" />
+            </svg>
+          </span>
+          <p className="empty-state__title">Заказов пока нет</p>
+          <p className="empty-state__sub">Здесь появятся ваши покупки</p>
+          <button
+            className="btn btn--outline"
+            style={{ marginTop: 8 }}
+            onClick={() => navigate('/catalog')}
+          >
+            Перейти в каталог
+          </button>
+        </div>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {orders.map((order) => (
+            <div key={order.id} className="order-card">
+              <div className="order-card__row">
+                <span className="order-card__id">Заказ #{order.id}</span>
+                <span className={`order-card__status order-card__status--${order.status}`}>
+                  {STATUS_LABELS[order.status] ?? order.status}
+                </span>
+              </div>
+              <div className="order-card__row">
+                <span className="order-card__date">{formatDate(order.created_at)}</span>
+                <span className="order-card__price">{formatPrice(order.amount_cents, order.currency)}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </main>
+  )
+}
