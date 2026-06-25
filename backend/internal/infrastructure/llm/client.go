@@ -5,6 +5,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
+	"log"
 	"net/http"
 	"strings"
 	"time"
@@ -106,23 +108,59 @@ func (c *Client) Recommend(ctx context.Context, survey domain.SurveyInput, candi
 
 	bodyBytes, _ := json.Marshal(reqBody)
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.baseURL+"/chat/completions", bytes.NewReader(bodyBytes))
-	if err != nil {
-		return domain.Profile{}, fmt.Errorf("создание запроса: %w", err)
-	}
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer "+c.apiKey)
+	var req *http.Request
 
-	resp, err := c.http.Do(req)
-	if err != nil {
-		return domain.Profile{}, fmt.Errorf("запрос к LLM: %w", err)
-	}
-	defer resp.Body.Close()
+	const maxAttempts = 3
+	delays := []time.Duration{0, 1 * time.Second, 2 * time.Second}
 
 	var chatResp chatResponse
-	if err := json.NewDecoder(resp.Body).Decode(&chatResp); err != nil {
-		return domain.Profile{}, fmt.Errorf("парсинг ответа LLM: %w", err)
+	for attempt := 0; attempt < maxAttempts; attempt++ {
+		if delays[attempt] > 0 {
+			select {
+			case <-ctx.Done():
+				return domain.Profile{}, fmt.Errorf("запрос к LLM отменён: %w", ctx.Err())
+			case <-time.After(delays[attempt]):
+			}
+		}
+
+		// re-create body reader each attempt
+		var err error
+		req, err = http.NewRequestWithContext(ctx, http.MethodPost, c.baseURL+"/chat/completions", bytes.NewReader(bodyBytes))
+		if err != nil {
+			return domain.Profile{}, fmt.Errorf("создание запроса: %w", err)
+		}
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer "+c.apiKey)
+
+		resp, err := c.http.Do(req)
+		if err != nil {
+			log.Printf("LLM attempt %d error: %v", attempt+1, err)
+			if attempt == maxAttempts-1 {
+				return domain.Profile{}, fmt.Errorf("запрос к LLM: %w", err)
+			}
+			continue
+		}
+
+		body, readErr := io.ReadAll(resp.Body)
+		resp.Body.Close()
+
+		if resp.StatusCode != http.StatusOK {
+			log.Printf("LLM attempt %d status=%d body=%s", attempt+1, resp.StatusCode, string(body))
+			if attempt == maxAttempts-1 {
+				return domain.Profile{}, fmt.Errorf("LLM вернул статус %d", resp.StatusCode)
+			}
+			continue
+		}
+
+		if readErr != nil {
+			return domain.Profile{}, fmt.Errorf("чтение ответа LLM: %w", readErr)
+		}
+		if err := json.Unmarshal(body, &chatResp); err != nil {
+			return domain.Profile{}, fmt.Errorf("парсинг ответа LLM: %w", err)
+		}
+		break
 	}
+
 	if chatResp.Error != nil {
 		return domain.Profile{}, fmt.Errorf("LLM вернул ошибку: %s", chatResp.Error.Message)
 	}
