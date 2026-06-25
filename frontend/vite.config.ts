@@ -12,4 +12,18 @@ export default defineConfig({
       },
     },
   },
+  test: {
+    environment: 'jsdom',
+    globals: true,
+    setupFiles: ['./src/test/setup.ts'],
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'lcov', 'html', 'junit'],
+      reportsDirectory: './coverage',
+      include: ['src/components/**', 'src/pages/**', 'src/web/components/**'],
+      thresholds: {
+        lines: 30,
+      },
+    },
+  },
 })
