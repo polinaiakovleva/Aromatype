@@ -49,6 +49,18 @@ All PBIs must pass these gates before merge:
 
 These gates are maintained project assets and must not be bypassed or disabled in later Sprints.
 
+## Automated quality gates (from Assignment 4 onward)
+
+All PBIs must pass these gates before merge:
+
+- [ ] **Frontend unit tests**: `pnpm run test` — all tests pass (Vitest, jsdom)
+- [ ] **Frontend coverage**: critical modules (`SurveyCard`, `PerfumeCard`, `Survey`, web `PerfumeCard`) each ≥ 30% line coverage
+- [ ] **CI pipeline**: `unit-tests` and `lychee-check` jobs pass on the MR branch
+- [ ] **Type check**: `pnpm run type-check` passes with no errors
+- [ ] **Build**: `pnpm run build` succeeds
+
+These gates are maintained project assets and must not be bypassed or disabled in later Sprints.
+
 ## Additional criteria for a user story (parent PBI)
 
 A user story (e.g. US-14) is Done only when:
