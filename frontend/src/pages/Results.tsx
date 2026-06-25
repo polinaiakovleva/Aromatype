@@ -50,6 +50,13 @@ export default function Results() {
         ))}
       </div>
 
+      <button
+        className="btn-primary"
+        onClick={() => window.Telegram?.WebApp?.openLink('https://aromatype.serveousercontent.com/')}
+      >
+        Перейти в магазин
+      </button>
+
       <button className="btn-fallback" onClick={handleRestart}>
         Пройти заново
       </button>
