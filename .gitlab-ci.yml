@@ -22,6 +22,22 @@ build:
       - frontend/dist/
     expire_in: 1 week
 
+unit-tests:
+  stage: test
+  before_script:
+    - npm install -g pnpm
+  script:
+    - cd frontend
+    - pnpm install --frozen-lockfile
+    - pnpm run test
+  artifacts:
+    when: always
+    paths:
+      - frontend/coverage/
+    reports:
+      junit: frontend/coverage/junit.xml
+    expire_in: 1 week
+
 lychee-check:
   image:
     name: lycheeverse/lychee:latest
