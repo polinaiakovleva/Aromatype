@@ -24,12 +24,30 @@ A PBI is Done when:
 - [ ] Verified on a real Telegram client for TMA changes (local browser testing is not sufficient)
 - [ ] No console errors in the browser DevTools
 - [ ] UI matches the approved Figma design or an agreed deviation is documented in the issue
+- [ ] Unit tests added or updated for any new or changed components in `src/components/` or `src/web/components/`
+- [ ] `pnpm run test` passes locally (all 36+ tests green)
+- [ ] CI `unit-tests` job passes on the MR branch
 
 ## Additional criteria for backend PBIs
 
 - [ ] Endpoint manually tested with at least one success case and one error case
 - [ ] Input validation in place for required fields
-- [ ] Unit tests added or updated where applicable, and CI passes
+- [ ] Unit tests written or updated for the changed module
+- [ ] Critical modules (auth, cart, matching) maintain at least 30% automated line coverage
+- [ ] All existing tests pass (`go test ./...` returns no FAIL)
+- [ ] CI pipeline passes on the default branch
+
+## Automated quality gates (from Assignment 4 onward)
+
+All PBIs must pass these gates before merge:
+
+- [ ] **Frontend unit tests**: `pnpm run test` — all tests pass (Vitest, jsdom)
+- [ ] **Frontend coverage**: critical modules (`SurveyCard`, `PerfumeCard`, `Survey`, web `PerfumeCard`) each ≥ 30% line coverage
+- [ ] **CI pipeline**: `unit-tests` and `lychee-check` jobs pass on the MR branch
+- [ ] **Type check**: `pnpm run type-check` passes with no errors
+- [ ] **Build**: `pnpm run build` succeeds
+
+These gates are maintained project assets and must not be bypassed or disabled in later Sprints.
 
 ## Additional criteria for a user story (parent PBI)
 
