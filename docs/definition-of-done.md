@@ -33,26 +33,16 @@ A PBI is Done when:
 - [ ] Endpoint manually tested with at least one success case and one error case
 - [ ] Input validation in place for required fields
 - [ ] Unit tests written or updated for the changed module
-- [ ] Critical modules (auth, cart, matching) maintain at least 30% automated line coverage
-- [ ] All existing tests pass (`go test ./...` returns no FAIL)
+- [ ] Critical modules (`internal/transport/http`, `internal/infrastructure/auth`, `internal/infrastructure/telegram`, `internal/usecase`) maintain at least 30% automated line coverage
+- [ ] All existing tests pass (`go test ./internal/...` returns no FAIL)
 - [ ] CI pipeline passes on the default branch
 
 ## Automated quality gates (from Assignment 4 onward)
 
 All PBIs must pass these gates before merge:
 
-- [ ] **Frontend unit tests**: `pnpm run test` — all tests pass (Vitest, jsdom)
-- [ ] **Frontend coverage**: critical modules (`SurveyCard`, `PerfumeCard`, `Survey`, web `PerfumeCard`) each ≥ 30% line coverage
-- [ ] **CI pipeline**: `unit-tests` and `lychee-check` jobs pass on the MR branch
-- [ ] **Type check**: `pnpm run type-check` passes with no errors
-- [ ] **Build**: `pnpm run build` succeeds
-
-These gates are maintained project assets and must not be bypassed or disabled in later Sprints.
-
-## Automated quality gates (from Assignment 4 onward)
-
-All PBIs must pass these gates before merge:
-
+- [ ] **Backend unit tests**: `go test ./internal/... -v` — all tests pass
+- [ ] **Backend coverage**: critical modules each ≥ 30% line coverage (see [docs/testing.md](testing.md))
 - [ ] **Frontend unit tests**: `pnpm run test` — all tests pass (Vitest, jsdom)
 - [ ] **Frontend coverage**: critical modules (`SurveyCard`, `PerfumeCard`, `Survey`, web `PerfumeCard`) each ≥ 30% line coverage
 - [ ] **CI pipeline**: `unit-tests` and `lychee-check` jobs pass on the MR branch
