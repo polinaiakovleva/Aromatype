@@ -37,14 +37,18 @@ func (r *CartRepository) Get(ctx context.Context, telegramID int64) ([]domain.Ca
 	items := make([]domain.CartItem, 0)
 	for rows.Next() {
 		var item domain.CartItem
+		var gender *string
 		if err := rows.Scan(
 			&item.Perfume.ID, &item.Perfume.Name, &item.Perfume.Brand,
-			&item.Perfume.ImageURL, &item.Perfume.Description, &item.Perfume.Gender,
+			&item.Perfume.ImageURL, &item.Perfume.Description, &gender,
 			&item.Perfume.Price, &item.Perfume.Accords, &item.Perfume.NotesTop,
 			&item.Perfume.NotesMiddle, &item.Perfume.NotesBase,
 			&item.Quantity,
 		); err != nil {
 			return nil, fmt.Errorf("Get cart scan: %w", err)
+		}
+		if gender != nil {
+			item.Perfume.Gender = domain.Gender(*gender)
 		}
 		items = append(items, item)
 	}

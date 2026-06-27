@@ -2,14 +2,27 @@ package http
 
 import "aromatype/internal/domain"
 
+func derefStr(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
+}
+
+func ptrStr(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
+}
 
 func toPerfumeDTO(p domain.Perfume) PerfumeDTO {
 	return PerfumeDTO{
 		ID:          p.ID,
 		Name:        p.Name,
 		Brand:       p.Brand,
-		ImageURL:    p.ImageURL,
-		Description: p.Description,
+		ImageURL:    derefStr(p.ImageURL),
+		Description: derefStr(p.Description),
 		Gender:      string(p.Gender),
 		Price:       p.Price,
 		Accords:     p.Accords,
@@ -31,8 +44,8 @@ func fromPerfumeInputDTO(in PerfumeInputDTO) domain.Perfume {
 	return domain.Perfume{
 		Name:        in.Name,
 		Brand:       in.Brand,
-		ImageURL:    in.ImageURL,
-		Description: in.Description,
+		ImageURL:    ptrStr(in.ImageURL),
+		Description: ptrStr(in.Description),
 		Gender:      domain.Gender(in.Gender),
 		Price:       in.Price,
 		Accords:     in.Accords,

@@ -21,8 +21,8 @@ type Perfume struct {
 	ID          int
 	Name        string
 	Brand       string
-	ImageURL    string
-	Description string
+	ImageURL    *string
+	Description *string
 	Gender      Gender
 	Price       int
 	Accords     []string

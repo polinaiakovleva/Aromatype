@@ -740,3 +740,364 @@ For test 1, generate a valid test payload using the same algorithm as the verifi
 - Do not add email/password auth.
 - Payment provider: `PaymentProvider` interface is the only placeholder — do not
   import Stripe or YooKassa packages.
+
+---
+
+## Part 3 — Assignment 4: Quality Requirements, Integration Tests & CI
+
+### Goals
+
+1. Define three measurable quality requirements (ISO/IEC 25010) covering latency,
+   availability, and security.
+2. Write automated integration tests that hit real HTTP endpoints backed by a real
+   Postgres database — no mocks.
+3. Add latency QRTs (Quality Requirement Tests) that fail the test run when p95
+   response time exceeds the threshold.
+4. Wire everything into CI so every PR to the default branch must pass all tests
+   before merge.
+5. Publish `docs/quality-requirements.md`, `docs/quality-requirement-tests.md`,
+   and `docs/testing.md` as maintained project assets.
+
+### Critical security constraints (always in effect)
+
+- **Never hard-code credentials, IPs, or tokens** in source files.
+- The server IP (`APP_HOST`) lives only in `.env`, never in source.
+- Do not commit `.env` — only `.env.example`.
+- CI secrets are injected via environment variables, not written to files.
+
+---
+
+## Step 14 — Quality requirements document
+
+Create `docs/quality-requirements.md`.
+
+Define exactly three quality requirements, each using a different ISO/IEC 25010
+sub-characteristic. Use this template for each:
+
+```
+### QR-01 — <title>
+- **ID**: QR-01
+- **Sub-characteristic**: Performance efficiency / Time behaviour
+- **Scenario**: <stimulus> → <response measure>
+- **Threshold**: <measurable value>
+- **Rationale**: <why this matters for AromaType>
+- **Linked QRT**: [QRT-01](../docs/quality-requirement-tests.md#qrt-01)
+```
+
+Use these three requirements verbatim:
+
+**QR-01 — API Response Time**
+- Sub-characteristic: Performance efficiency / Time behaviour
+- Scenario: A single HTTP request to any public or authenticated endpoint under
+  no-load conditions must complete in ≤ 200 ms p95 as measured by the integration
+  test suite running against a local test database.
+- Rationale: Telegram Mini App users abandon interactions that feel slow; 200 ms
+  is the threshold below which latency is imperceptible.
+
+**QR-02 — Health Endpoint Availability**
+- Sub-characteristic: Reliability / Availability
+- Scenario: `GET /api/v1/health` must return HTTP 200 within 1 s whenever the
+  database connection pool has at least one available connection. CI must assert
+  this after every build.
+- Rationale: Caddy uses the health endpoint for routing; a broken health check
+  takes down the entire site silently.
+
+**QR-03 — Authentication Enforcement**
+- Sub-characteristic: Security / Confidentiality
+- Scenario: Any request to a protected web route (`/api/web/cart`, `/api/web/orders`,
+  `/api/web/favorites`) without a valid JWT must receive exactly HTTP 401 with body
+  `{"detail":"Не авторизован"}` — no resource data in the response.
+- Rationale: Cart and order data is personal; unauthenticated reads are a privacy
+  violation regardless of whether data exists for that user.
+
+---
+
+## Step 15 — Test infrastructure
+
+Create `backend/integration/main_test.go`.
+
+### 15.1 Database setup
+
+Read `TEST_DATABASE_URL` from the environment. If empty, skip all integration tests
+with `t.Skip("TEST_DATABASE_URL not set")` rather than failing.
+
+Apply migrations programmatically in `TestMain`:
+```go
+func TestMain(m *testing.M) {
+    dsn := os.Getenv("TEST_DATABASE_URL")
+    if dsn == "" {
+        fmt.Println("TEST_DATABASE_URL not set — skipping integration tests")
+        os.Exit(0)
+    }
+    pool, err := pgxpool.New(context.Background(), dsn)
+    if err != nil {
+        log.Fatalf("pool: %v", err)
+    }
+    applyMigrations(pool)   // runs 001_init.sql and 002_orders.sql in order
+    srv = startTestServer(pool)
+    code := m.Run()
+    pool.Close()
+    os.Exit(code)
+}
+```
+
+`applyMigrations` reads every `.sql` file from `../../migrations/` in alphabetical
+order and executes them with `IF NOT EXISTS` guards — safe to run repeatedly.
+
+### 15.2 Shared test server
+
+`startTestServer(pool)` wires all real handlers (same as `main.go`) and wraps them
+in `httptest.NewServer`. Store the result in a package-level `*httptest.Server`.
+
+Required env vars for the test server (read in `TestMain`):
+- `JWT_SECRET` — used by `auth.NewService`; default to `"test-secret-32-chars-xxxxxxxxxxxxxxx"` if empty
+- `TELEGRAM_BOT_TOKEN` — used by `telegram.VerifyWebLogin`; default to `"0:test"` if empty
+- `ADMIN_TOKEN` — used by admin middleware; default to `"test-admin-token"` if empty
+
+### 15.3 Fixture helpers
+
+```go
+// seedPerfume inserts a perfume and returns its ID.
+func seedPerfume(t *testing.T, pool *pgxpool.Pool) int { ... }
+
+// validJWT returns a signed token for the given telegramID.
+func validJWT(telegramID int64) string { ... }
+
+// expiredJWT returns a token signed 48h ago.
+func expiredJWT(telegramID int64) string { ... }
+
+// validWidgetFields returns a correctly HMAC-signed Login Widget payload.
+// Uses the same algorithm as telegram.VerifyWebLogin.
+func validWidgetFields(telegramID int64, botToken string) map[string]string { ... }
+```
+
+---
+
+## Step 16 — Integration tests
+
+Create one file per domain in `backend/integration/`:
+
+### 16.1 `health_test.go`
+- `TestHealth` — GET /api/v1/health → 200
+
+### 16.2 `perfumes_test.go`
+- `TestListPerfumes` — GET /api/v1/perfumes → 200, JSON array, `total` field present
+- `TestGetPerfume` — seed one perfume, GET /api/v1/perfumes/:id → 200, correct name
+- `TestGetPerfume_NotFound` — GET /api/v1/perfumes/99999 → 404, `{"detail":...}`
+
+### 16.3 `web_auth_test.go`
+- `TestWebAuth_Valid` — POST /api/web/auth/telegram with `validWidgetFields` → 200, `token` non-empty
+- `TestWebAuth_TamperedHash` — same payload with `hash` changed → 401
+- `TestWebAuth_StaleDate` — `auth_date` = `time.Now().Unix() - 90000` → 401
+- `TestWebAuth_MissingHash` — payload without `hash` field → 401
+
+### 16.4 `web_cart_test.go`
+- `TestWebCart_NoToken` — GET /api/web/cart, no Authorization header → 401
+- `TestWebCart_InvalidToken` — Authorization: Bearer garbage → 401
+- `TestWebCart_ValidToken` — Authorization: Bearer `validJWT(12345)` → 200, body is JSON
+- `TestWebCart_AddAndGet` — POST /api/web/cart + GET /api/web/cart → item appears in list
+
+### 16.5 `web_orders_test.go`
+- `TestCreateOrder_Valid` — POST /api/web/orders with valid JWT and seeded perfume → 200,
+  `status == "pending"`, `order_id > 0`
+- `TestCreateOrder_ZeroAmount` — `amount_cents: 0` → 4xx
+- `TestCreateOrder_NoAuth` — no JWT → 401
+
+### 16.6 `web_favorites_test.go`
+- `TestFavorites_NoAuth` — GET /api/web/favorites, no token → 401
+- `TestFavorites_AddRemoveRoundtrip` — POST + GET + DELETE + GET → consistent state
+
+### 16.7 `admin_test.go`
+- `TestAdminCreatePerfume_Valid` — POST /admin/perfumes with valid Bearer → 201
+- `TestAdminCreatePerfume_NoAuth` — no Bearer → 401
+
+---
+
+## Step 17 — Latency QRTs
+
+Create `backend/integration/latency_test.go`.
+
+These are the automated QRTs for QR-01.  Each test sends N=50 sequential requests,
+measures wall-clock duration per request, sorts them, reads p95, and fails if it
+exceeds the threshold.
+
+```go
+const (
+    latencyN         = 50
+    latencyThreshold = 200 * time.Millisecond
+)
+
+func measureP95(t *testing.T, method, path, token string) time.Duration {
+    t.Helper()
+    client := &http.Client{Timeout: 5 * time.Second}
+    latencies := make([]time.Duration, latencyN)
+    for i := range latencies {
+        req, _ := http.NewRequest(method, srv.URL+path, nil)
+        if token != "" {
+            req.Header.Set("Authorization", "Bearer "+token)
+        }
+        start := time.Now()
+        resp, err := client.Do(req)
+        latencies[i] = time.Since(start)
+        if err != nil {
+            t.Fatalf("request %d failed: %v", i, err)
+        }
+        resp.Body.Close()
+    }
+    sort.Slice(latencies, func(i, j int) bool { return latencies[i] < latencies[j] })
+    return latencies[int(float64(latencyN)*0.95)]
+}
+
+func TestLatency_Health(t *testing.T) {
+    if p95 := measureP95(t, "GET", "/api/v1/health", ""); p95 > latencyThreshold {
+        t.Errorf("QR-01: GET /api/v1/health p95=%v exceeds %v", p95, latencyThreshold)
+    }
+}
+
+func TestLatency_ListPerfumes(t *testing.T) {
+    if p95 := measureP95(t, "GET", "/api/v1/perfumes", ""); p95 > latencyThreshold {
+        t.Errorf("QR-01: GET /api/v1/perfumes p95=%v exceeds %v", p95, latencyThreshold)
+    }
+}
+
+func TestLatency_WebCart_Authenticated(t *testing.T) {
+    token := validJWT(99001)
+    if p95 := measureP95(t, "GET", "/api/web/cart", token); p95 > latencyThreshold {
+        t.Errorf("QR-01: GET /api/web/cart p95=%v exceeds %v", p95, latencyThreshold)
+    }
+}
+```
+
+---
+
+## Step 18 — Testing documentation
+
+Create `docs/testing.md`.
+
+Include:
+1. **Strategy** — two layers: unit/smoke tests in `internal/transport/http/` (no DB),
+   integration tests in `backend/integration/` (real Postgres).
+2. **How to run locally**:
+   ```
+   # Unit tests (no DB required)
+   cd backend && go test ./internal/...
+
+   # Integration tests (requires TEST_DATABASE_URL)
+   TEST_DATABASE_URL=postgres://... go test ./integration/... -v -timeout 120s
+   ```
+3. **Critical modules and coverage targets**:
+   | Module | Target |
+   |---|---|
+   | `internal/transport/http` | ≥ 30% |
+   | `internal/infrastructure/auth` | ≥ 30% |
+   | `internal/infrastructure/telegram` | ≥ 30% |
+   | `internal/usecase` | ≥ 30% |
+4. **QRT links** — link to `docs/quality-requirement-tests.md` for QR-01/02/03
+   automated evidence.
+
+---
+
+## Step 19 — Quality requirement tests document
+
+Create `docs/quality-requirement-tests.md`.
+
+For each QRT, use this template:
+
+```
+### QRT-01 — API Response Time (p95 ≤ 200 ms)
+- **Linked QR**: [QR-01](quality-requirements.md#qr-01)
+- **Type**: Automated integration test
+- **File**: [backend/integration/latency_test.go](../backend/integration/latency_test.go)
+- **Test functions**: `TestLatency_Health`, `TestLatency_ListPerfumes`, `TestLatency_WebCart_Authenticated`
+- **Evidence**: CI run log showing all three tests pass within threshold
+- **How to run**: `TEST_DATABASE_URL=<dsn> go test ./integration/... -run TestLatency -v`
+
+### QRT-02 — Health Endpoint Returns 200
+- **Linked QR**: [QR-02](quality-requirements.md#qr-02)
+- **Type**: Automated integration test
+- **File**: [backend/integration/health_test.go](../backend/integration/health_test.go)
+- **Test function**: `TestHealth`
+- **Evidence**: CI run log — test passes whenever DB is reachable
+
+### QRT-03 — Protected Routes Reject Unauthenticated Requests
+- **Linked QR**: [QR-03](quality-requirements.md#qr-03)
+- **Type**: Automated integration test
+- **Files**: [backend/integration/web_cart_test.go](../backend/integration/web_cart_test.go),
+            [backend/integration/web_orders_test.go](../backend/integration/web_orders_test.go),
+            [backend/integration/web_favorites_test.go](../backend/integration/web_favorites_test.go)
+- **Test functions**: `TestWebCart_NoToken`, `TestCreateOrder_NoAuth`, `TestFavorites_NoAuth`
+- **Evidence**: All three return exactly HTTP 401 with `{"detail":"Не авторизован"}`
+```
+
+---
+
+## Step 20 — CI configuration
+
+Create or update `.github/workflows/ci.yml` (or the project's existing CI file).
+
+The CI pipeline must have two jobs:
+
+### Job: `unit-tests`
+```yaml
+unit-tests:
+  runs-on: ubuntu-latest
+  steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-go@v5
+      with: { go-version: '1.25' }
+    - run: go test ./internal/... -v -coverprofile=coverage.out
+      working-directory: backend
+    - run: go tool cover -func=coverage.out
+      working-directory: backend
+```
+
+### Job: `integration-tests`
+```yaml
+integration-tests:
+  runs-on: ubuntu-latest
+  services:
+    postgres:
+      image: postgres:16
+      env:
+        POSTGRES_DB: aromatype_test
+        POSTGRES_USER: app
+        POSTGRES_PASSWORD: testpass
+      options: >-
+        --health-cmd pg_isready
+        --health-interval 5s
+        --health-timeout 5s
+        --health-retries 5
+      ports:
+        - 5432:5432
+  steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-go@v5
+      with: { go-version: '1.25' }
+    - name: Run integration tests
+      working-directory: backend
+      env:
+        TEST_DATABASE_URL: postgres://app:testpass@localhost:5432/aromatype_test
+        JWT_SECRET: ${{ secrets.JWT_SECRET_TEST }}
+        TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN_TEST }}
+        ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN_TEST }}
+      run: go test ./integration/... -v -timeout 120s
+```
+
+**Never put actual secret values in the workflow YAML.** All secrets must be in
+GitHub repository secrets, referenced only as `${{ secrets.NAME }}`.
+
+If `JWT_SECRET_TEST`, `TELEGRAM_BOT_TOKEN_TEST`, or `ADMIN_TOKEN_TEST` are not set
+in CI, the test infrastructure falls back to safe defaults (see Step 15.2) — the
+tests still run but use deterministic test values.
+
+---
+
+## Part 3 Rules
+
+- Integration tests live in `backend/integration/` — separate from unit/smoke tests.
+- Never mock the database in integration tests.
+- Latency thresholds (200 ms) are wall-clock p95, not mean. Do not lower them in CI
+  just to make tests pass — fix the slow code instead.
+- All three QRTs must remain passing. Do not comment them out or skip them.
+- `docs/quality-requirements.md`, `docs/quality-requirement-tests.md`, and
+  `docs/testing.md` are maintained project assets — update them if behaviour changes.
