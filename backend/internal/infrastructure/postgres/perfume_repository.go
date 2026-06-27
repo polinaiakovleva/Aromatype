@@ -25,7 +25,7 @@ const perfumeColumns = `
 
 func scanPerfume(row pgx.Row) (domain.Perfume, error) {
 	var p domain.Perfume
-	var gender string
+	var gender *string
 	err := row.Scan(
 		&p.ID, &p.Name, &p.Brand, &p.ImageURL, &p.Description, &gender, &p.Price,
 		&p.Accords, &p.NotesTop, &p.NotesMiddle, &p.NotesBase,
@@ -33,7 +33,9 @@ func scanPerfume(row pgx.Row) (domain.Perfume, error) {
 	if err != nil {
 		return domain.Perfume{}, err
 	}
-	p.Gender = domain.Gender(gender)
+	if gender != nil {
+		p.Gender = domain.Gender(*gender)
+	}
 	return p, nil
 }
 

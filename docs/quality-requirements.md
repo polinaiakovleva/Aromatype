@@ -1,0 +1,36 @@
+# Quality Requirements
+
+Three measurable quality requirements for AromaType, following ISO/IEC 25010.
+
+---
+
+### QR-01 — API Response Time
+
+- **ID**: QR-01
+- **Sub-characteristic**: Performance efficiency / Time behaviour
+- **Scenario**: A single HTTP request to any public or authenticated endpoint under no-load conditions must complete in ≤ 200 ms p95 as measured by the integration test suite running against a local test database.
+- **Threshold**: p95 ≤ 200 ms
+- **Rationale**: Telegram Mini App users abandon interactions that feel slow; 200 ms is the threshold below which latency is imperceptible.
+- **Linked QRT**: [QRT-01](quality-requirement-tests.md#qrt-01--api-response-time-p95--200-ms)
+
+---
+
+### QR-02 — Health Endpoint Availability
+
+- **ID**: QR-02
+- **Sub-characteristic**: Reliability / Availability
+- **Scenario**: `GET /api/v1/health` must return HTTP 200 within 1 s whenever the database connection pool has at least one available connection. CI must assert this after every build.
+- **Threshold**: HTTP 200 within 1 s
+- **Rationale**: Caddy uses the health endpoint for routing; a broken health check takes down the entire site silently.
+- **Linked QRT**: [QRT-02](quality-requirement-tests.md#qrt-02--health-endpoint-returns-200)
+
+---
+
+### QR-03 — Authentication Enforcement
+
+- **ID**: QR-03
+- **Sub-characteristic**: Security / Confidentiality
+- **Scenario**: Any request to a protected web route (`/api/web/cart`, `/api/web/orders`, `/api/web/favorites`) without a valid JWT must receive exactly HTTP 401 with body `{"detail":"Не авторизован"}` — no resource data in the response.
+- **Threshold**: HTTP 401 with exact error body on every unauthenticated request
+- **Rationale**: Cart and order data is personal; unauthenticated reads are a privacy violation regardless of whether data exists for that user.
+- **Linked QRT**: [QRT-03](quality-requirement-tests.md#qrt-03--protected-routes-reject-unauthenticated-requests)

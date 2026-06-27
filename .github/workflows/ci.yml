@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: '1.25' }
+      - run: go test ./internal/... -v -coverprofile=coverage.out
+        working-directory: backend
+      - run: go tool cover -func=coverage.out
+        working-directory: backend
+
+  integration-tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: aromatype_test
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: testpass
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: '1.25' }
+      - name: Run integration tests
+        working-directory: backend
+        env:
+          TEST_DATABASE_URL: postgres://app:testpass@localhost:5432/aromatype_test
+          JWT_SECRET: ${{ secrets.JWT_SECRET_TEST }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN_TEST }}
+          ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN_TEST }}
+        run: go test ./integration/... -v -timeout 120s

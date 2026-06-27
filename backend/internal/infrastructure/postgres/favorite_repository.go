@@ -36,11 +36,15 @@ func (r *FavoriteRepository) Get(ctx context.Context, telegramID int64) ([]domai
 	perfumes := make([]domain.Perfume, 0)
 	for rows.Next() {
 		var p domain.Perfume
+		var gender *string
 		if err := rows.Scan(
-			&p.ID, &p.Name, &p.Brand, &p.ImageURL, &p.Description, &p.Gender,
+			&p.ID, &p.Name, &p.Brand, &p.ImageURL, &p.Description, &gender,
 			&p.Price, &p.Accords, &p.NotesTop, &p.NotesMiddle, &p.NotesBase,
 		); err != nil {
 			return nil, fmt.Errorf("Get favorites scan: %w", err)
+		}
+		if gender != nil {
+			p.Gender = domain.Gender(*gender)
 		}
 		perfumes = append(perfumes, p)
 	}

@@ -1,174 +1,49 @@
-# Testing Strategy — AromaType
+# Testing
 
-## Overview
+## Strategy
 
-AromaType uses **Vitest** with **React Testing Library** for unit and component testing on the frontend,
-and the standard Go `testing` package for backend unit tests.
+Two layers:
 
-The frontend has two rendering targets sharing one codebase:
-- **TMA** (`frontend/src/tma/`) — Telegram Mini App (survey → recommendations)
-- **Web** (`frontend/src/web/`) — Web marketplace (catalogue, cart, orders)
+- **Unit / smoke tests** — `backend/internal/transport/http/` — no database required. Test handler logic and middleware in isolation using `httptest.NewRecorder`. Fast, always run in CI.
+- **Integration tests** — `backend/integration/` — require a real PostgreSQL database. Wire all real handlers (same as `main.go`) via `httptest.NewServer`, run migrations, and hit live HTTP endpoints. Never mock the database.
 
----
+## How to run locally
 
-## Frontend tests
+```sh
+# Unit tests (no DB required)
+cd backend && go test ./internal/... -v
 
-### Running tests
-
-```bash
-cd frontend
-npm install           # first time only
-npm test              # run all tests once
-npm run test:watch    # watch mode
-npm run test:coverage # with coverage report
-```
-
-### Test locations
-
-| Component | Test file |
-|---|---|
-| `SurveyCard` (TMA) | [`frontend/src/components/__tests__/SurveyCard.test.tsx`](../frontend/src/components/__tests__/SurveyCard.test.tsx) |
-| `PerfumeCard` (TMA) | [`frontend/src/components/__tests__/PerfumeCard.test.tsx`](../frontend/src/components/__tests__/PerfumeCard.test.tsx) |
-| `Survey` page (TMA) | [`frontend/src/pages/__tests__/Survey.test.tsx`](../frontend/src/pages/__tests__/Survey.test.tsx) |
-| `PerfumeCard` (Web) | [`frontend/src/web/components/__tests__/PerfumeCard.web.test.tsx`](../frontend/src/web/components/__tests__/PerfumeCard.web.test.tsx) |
-
-### Critical modules and coverage
-
-| Module | Why critical | Target coverage |
-|---|---|---|
-| `src/components/SurveyCard` | Core TMA UI — all survey interactions | ≥ 30% |
-| `src/components/PerfumeCard` | TMA recommendations display + buy action | ≥ 30% |
-| `src/pages/Survey` | Multi-step flow, navigation, answer collection | ≥ 30% |
-| `src/web/components/PerfumeCard` | Web catalogue card — navigation + favourites | ≥ 30% |
-
-Coverage threshold enforced in `vite.config.ts` (`thresholds.lines: 30`).
-
-### What is tested
-
-#### SurveyCard — 8 tests
-- Renders question text and all options
-- `onSelect` called with correct value on click
-- Selected option gets `option-selected` CSS class (single mode)
-- No confirm button in single mode
-- Confirm button disabled when nothing selected (multi mode)
-- Confirm button enabled when option selected (multi mode)
-- `onConfirm` called on confirm button click
-- Multiple options marked selected simultaneously (multi mode)
-
-#### PerfumeCard TMA — 7 tests
-- Renders perfume name, brand, reason text
-- All notes rendered (top + middle + base combined)
-- Buy button present
-- `openExternalLink` called with `/perfume/:id` URL on click
-- Note elements count matches total notes count
-
-#### Survey page — 7 tests
-- Renders first step question and options
-- Shows step progress indicator ("Шаг 1 из N")
-- Advances to next step on single option click + progress updates
-- Stays on multi-select step after selecting option
-- Navigates to `/loading` with answers after all steps done
-- `useBackButton` receives a function callback
-- Back callback navigates to `/` on first step
-
-#### PerfumeCard Web — 12 tests
-- Renders brand, name, formatted price
-- Navigates to `/perfume/:id` on card click
-- Applies `perfume-card--alt` class on odd index
-- No alt class on even index
-- Shows placeholder when no image URL
-- Shows `<img>` when image URL provided
-- No fav button when `onFavToggle` not provided
-- Fav button shown when `onFavToggle` provided
-- `onFavToggle` called with correct perfume id
-- Active label when `isFav=true`
-- Fav click does not trigger card navigation (stopPropagation)
-
-### Mocking strategy
-
-| Mock | Reason |
-|---|---|
-| `../../hooks/useTelegram` | No Telegram WebApp in jsdom |
-| `react-router-dom` `useNavigate` | Capture navigation calls without real router history |
-| `MemoryRouter` wrapper | Provide router context for components using `useNavigate` |
-
-### API client
-
-`frontend/src/api/client.ts` uses **axios** with two instances:
-- `publicApi` — `/api/v1`, no auth (catalogue)
-- `webApi` — `/api/web`, JWT Bearer from `localStorage`
-
-Components tested here do not call the API directly, so no axios mocking is needed.
-For future page-level tests requiring API calls, mock with `vi.mock('../../api/...')`.
-
----
-
-## Backend unit tests
-
-### Running tests
-
-```bash
+# Integration tests (requires TEST_DATABASE_URL)
 cd backend
-go test ./...          # run all tests
-go test ./... -cover   # run with coverage report
-go test ./... -v       # verbose output per test
+TEST_DATABASE_URL=postgres://user:pass@localhost:5432/aromatype_test \
+  go test ./integration/... -v -timeout 120s
 ```
 
-### Auth — `internal/infrastructure/auth`
+If `TEST_DATABASE_URL` is not set, integration tests exit cleanly with a skip message rather than failing.
 
-File: [`internal/infrastructure/auth/jwt_test.go`](../backend/internal/infrastructure/auth/jwt_test.go)
+## Coverage targets
 
-Tests the JWT service (`Issue` and `Verify` methods).
-
-| Test | Scenario |
+| Module | Target |
 |---|---|
-| `TestJWT_Issue_ReturnsToken` | Issue returns a non-empty token |
-| `TestJWT_Verify_ReturnsCorrectID` | Verify decodes the correct Telegram ID |
-| `TestJWT_Verify_WrongSecret` | Token signed with a different secret is rejected |
-| `TestJWT_Verify_ExpiredToken` | Expired token is rejected |
-| `TestJWT_Verify_ZeroID` | Token with sub="0" is rejected |
-| `TestJWT_Verify_GarbageToken` | Arbitrary string is rejected |
+| `internal/transport/http` | ≥ 30% |
+| `internal/infrastructure/auth` | ≥ 30% |
+| `internal/infrastructure/telegram` | ≥ 30% |
+| `internal/usecase` | ≥ 30% |
 
-Coverage: **85%**
+Run coverage report:
 
-### Cart — `internal/usecase`
+```sh
+cd backend && go test ./internal/... -coverprofile=coverage.out && go tool cover -func=coverage.out
+```
 
-File: [`internal/usecase/cart_service_test.go`](../backend/internal/usecase/cart_service_test.go)
+## Quality Requirement Tests
 
-Tests `CartService` using a mock `CartRepository` (in-memory map, no database).
+The integration suite includes automated QRTs that enforce the measurable thresholds from the quality requirements document:
 
-| Test | Scenario |
-|---|---|
-| `TestCart_AddToCart` | Item is added, quantity becomes 1 |
-| `TestCart_GetCart` | Returns all items added for a user |
-| `TestCart_RemoveFromCart` | Item is removed from the map |
-| `TestCart_Decrement` | Quantity decreases after Decrement |
-| `TestCart_RepoError` | Repository error is propagated to the caller |
-
-Coverage: **61%** (shared with matching tests below)
-
-### Matching / Recommendations — `internal/usecase`
-
-File: [`internal/usecase/recommendation_service_test.go`](../backend/internal/usecase/recommendation_service_test.go)
-
-Tests `filterCandidates` (pure function) and `RecommendationService.Recommend`
-using mock repository and mock LLM recommender.
-
-| Test | Scenario |
-|---|---|
-| `TestFilterCandidates_ByGender` | Female survey returns only female + unisex perfumes |
-| `TestFilterCandidates_ByFamily` | Family filter removes non-matching accords |
-| `TestFilterCandidates_FallbackWhenTooFew` | Falls back to gender filter when fewer than 15 family matches |
-| `TestFilterCandidates_EmptyInput` | Empty catalogue does not panic |
-| `TestRecommend_InvalidSurvey` | Empty survey fields return a validation error |
-| `TestRecommend_RepoError` | Database error is propagated |
-| `TestRecommend_Success` | Valid survey returns a non-empty profile |
-
-Coverage: **61%** (combined with cart tests in `usecase` package)
-
-### Coverage summary
-
-| Module | Coverage | Threshold |
+| QRT | Test(s) | Threshold |
 |---|---|---|
-| `infrastructure/auth` | 85% | ≥ 30% ✅ |
-| `usecase` (cart + matching) | 61% | ≥ 30% ✅ |
+| [QRT-01](quality-requirement-tests.md#qrt-01--api-response-time-p95--200-ms) | `TestLatency_*` | p95 ≤ 200 ms |
+| [QRT-02](quality-requirement-tests.md#qrt-02--health-endpoint-returns-200) | `TestHealth` | HTTP 200 on every call |
+| [QRT-03](quality-requirement-tests.md#qrt-03--protected-routes-reject-unauthenticated-requests) | `TestWebCart_NoToken`, `TestCreateOrder_NoAuth`, `TestFavorites_NoAuth` | HTTP 401 with `{"detail":"Не авторизован"}` |
+
+Do not comment out, skip, or lower thresholds to make QRTs pass — fix the underlying issue instead.
