@@ -1,6 +1,4 @@
-image:
-  name: node:20-alpine
-  pull_policy: if-not-present
+image: node:20-alpine
 
 stages:
   - build
@@ -41,9 +39,7 @@ unit-tests:
     expire_in: 1 week
 
 go-tests:
-  image:
-    name: golang:1.25
-    pull_policy: if-not-present
+  image: golang:1.25
   stage: test
   script:
     - cd backend
@@ -55,9 +51,7 @@ go-tests:
     expire_in: 1 week
 
 go-staticcheck:
-  image:
-    name: golang:1.25
-    pull_policy: if-not-present
+  image: golang:1.25
   stage: test
   script:
     - go install honnef.co/go/tools/cmd/staticcheck@latest
@@ -82,7 +76,6 @@ lychee-check:
   image:
     name: lycheeverse/lychee:latest
     entrypoint: [""]
-    pull_policy: if-not-present
   stage: test
   script:
     - lychee --config .lycherc.toml "reports/**/*.md" "README.md"
