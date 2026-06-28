@@ -1,5 +1,5 @@
 image:
-  name: node:20-alpine
+  name: public.ecr.aws/docker/library/node:20-alpine
   pull_policy: if-not-present
 
 stages:
@@ -40,7 +40,7 @@ unit-tests:
 
 go-tests:
   image:
-    name: golang:1.25
+    name: public.ecr.aws/docker/library/golang:1.21
     pull_policy: if-not-present
   stage: test
   script:
@@ -54,7 +54,7 @@ go-tests:
 
 go-staticcheck:
   image:
-    name: golang:1.25
+    name: public.ecr.aws/docker/library/golang:1.21
     pull_policy: if-not-present
   stage: test
   script:
