@@ -34,8 +34,6 @@ unit-tests:
     when: always
     paths:
       - frontend/coverage/
-    reports:
-      junit: frontend/coverage/junit.xml
     expire_in: 1 week
 
 go-tests:
