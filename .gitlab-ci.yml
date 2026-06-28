@@ -1,4 +1,4 @@
-image: public.ecr.aws/docker/library/node:20-alpine
+image: node:20
 
 stages:
   - build
@@ -37,7 +37,7 @@ unit-tests:
     expire_in: 1 week
 
 go-tests:
-  image: public.ecr.aws/docker/library/golang:1.21
+  image: golang:1.21
   stage: test
   script:
     - cd backend
@@ -49,7 +49,7 @@ go-tests:
     expire_in: 1 week
 
 go-staticcheck:
-  image: public.ecr.aws/docker/library/golang:1.21
+  image: golang:1.21
   stage: test
   script:
     - go install honnef.co/go/tools/cmd/staticcheck@latest
