@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"net/url"
 	"sort"
 	"strings"
@@ -92,4 +93,34 @@ func parseUserID(values url.Values) int64 {
 		return 0
 	}
 	return u.ID
+}
+
+// ParseInitDataUser extracts user profile from raw TMA initData string.
+// Call this only after Verify() has succeeded.
+func ParseInitDataUser(initData string) (WebAuthData, error) {
+	values, err := url.ParseQuery(initData)
+	if err != nil {
+		return WebAuthData{}, fmt.Errorf("cannot parse initData")
+	}
+	userJSON := values.Get("user")
+	if userJSON == "" {
+		return WebAuthData{}, fmt.Errorf("user field missing in initData")
+	}
+	var u struct {
+		ID        int64  `json:"id"`
+		FirstName string `json:"first_name"`
+		LastName  string `json:"last_name"`
+		Username  string `json:"username"`
+		PhotoURL  string `json:"photo_url"`
+	}
+	if err := json.Unmarshal([]byte(userJSON), &u); err != nil {
+		return WebAuthData{}, fmt.Errorf("cannot parse user JSON")
+	}
+	return WebAuthData{
+		ID:        u.ID,
+		FirstName: u.FirstName,
+		LastName:  u.LastName,
+		Username:  u.Username,
+		PhotoURL:  u.PhotoURL,
+	}, nil
 }

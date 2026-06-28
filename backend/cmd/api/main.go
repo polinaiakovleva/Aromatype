@@ -51,7 +51,7 @@ func main() {
 		AuthVerifier:   verifier,
 		AdminSecret:    cfg.AdminSecret,
 
-		WebAuth:   transport.NewWebAuthHandler(cfg.TelegramBotToken, jwtSvc),
+		WebAuth:   transport.NewWebAuthHandler(cfg.TelegramBotToken, jwtSvc, verifier),
 		Order:     transport.NewOrderHandler(orderService),
 		JWTSvc:    jwtSvc,
 		WebOrigin: cfg.WebOrigin,

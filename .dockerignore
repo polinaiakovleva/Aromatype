@@ -1,0 +1,15 @@
+# Node
+frontend/node_modules
+frontend/coverage
+frontend/dist
+frontend/.env*
+
+# Go build artifacts
+backend/server
+backend/tmp
+
+# Git / IDE
+.git
+.gitignore
+.gitlab-ci.yml
+**/.DS_Store

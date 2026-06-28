@@ -58,6 +58,7 @@ func NewRouter(h Handlers) *gin.Engine {
 	web := r.Group("/api/web")
 	{
 		web.POST("/auth/telegram", h.WebAuth.Login)
+		web.POST("/auth/tma", h.WebAuth.TMALogin)
 		web.POST("/payments/webhook", h.Order.Webhook)
 
 		protected := web.Group("")
