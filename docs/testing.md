@@ -1,49 +1,104 @@
-# Testing
+# Testing Strategy — AromaType
 
-## Strategy
+This document describes the team's automated testing strategy, critical modules,
+coverage targets, and links to test locations. All tests listed here are maintained
+project assets and must remain passing as the product evolves.
 
-Two layers:
+---
 
-- **Unit / smoke tests** — `backend/internal/transport/http/` — no database required. Test handler logic and middleware in isolation using `httptest.NewRecorder`. Fast, always run in CI.
-- **Integration tests** — `backend/integration/` — require a real PostgreSQL database. Wire all real handlers (same as `main.go`) via `httptest.NewServer`, run migrations, and hit live HTTP endpoints. Never mock the database.
+## Stack and test tooling
 
-## How to run locally
+| Component | Language | Test framework | Coverage tool |
+|-----------|----------|---------------|--------------|
+| Backend | Go | `testing` (stdlib) + `httptest` | `go test -cover` |
+| Frontend | TypeScript / React | Vitest + @testing-library/react | `@vitest/coverage-v8` |
 
-```sh
-# Unit tests (no DB required)
-cd backend && go test ./internal/... -v
+---
 
-# Integration tests (requires TEST_DATABASE_URL)
-cd backend
-TEST_DATABASE_URL=postgres://user:pass@localhost:5432/aromatype_test \
-  go test ./integration/... -v -timeout 120s
+## Critical modules and coverage targets
+
+| Module | Location | Minimum coverage | Current coverage |
+|--------|----------|-----------------|-----------------|
+| Auth service (Telegram hash verification) | `backend/internal/infrastructure/auth` | 30% | **85.0%** ✅ |
+| Recommendation / usecase logic | `backend/internal/usecase` | 30% | **61.1%** ✅ |
+| Telegram infrastructure | `backend/internal/infrastructure/telegram` | 30% | **38.6%** ✅ |
+| HTTP transport layer | `backend/internal/transport/http` | 30% | **29.2%** ⚠️ |
+
+> `internal/transport/http` is marginally below the 30% threshold at 29.2%. Additional
+> handler tests are planned for Sprint 3 to bring this module above the threshold.
+
+Global repository coverage is lower — untested modules are primarily infrastructure
+glue (config loading, DB migrations, LLM client) where integration tests provide more
+meaningful coverage than unit tests.
+
+---
+
+## Unit tests
+
+**Backend unit tests:** `backend/internal/**/*_test.go`
+
+Run locally:
+```bash
+cd backend && go test ./internal/... -cover
 ```
 
-If `TEST_DATABASE_URL` is not set, integration tests exit cleanly with a skip message rather than failing.
+**Frontend unit tests:** `frontend/src/**/*.test.tsx`
 
-## Coverage targets
-
-| Module | Target |
-|---|---|
-| `internal/transport/http` | ≥ 30% |
-| `internal/infrastructure/auth` | ≥ 30% |
-| `internal/infrastructure/telegram` | ≥ 30% |
-| `internal/usecase` | ≥ 30% |
-
-Run coverage report:
-
-```sh
-cd backend && go test ./internal/... -coverprofile=coverage.out && go tool cover -func=coverage.out
+Run locally:
+```bash
+cd frontend && pnpm run test
 ```
+
+---
+
+## Integration tests
+
+**Backend integration tests:** `backend/integration/*_test.go`
+- `main_test.go` — end-to-end API tests including auth, cart, and recommendation flows
+
+Run locally:
+```bash
+cd backend && TEST_DATABASE_URL=<dsn> go test ./integration/... -v
+```
+
+---
 
 ## Quality Requirement Tests
 
-The integration suite includes automated QRTs that enforce the measurable thresholds from the quality requirements document:
+Automated QRTs run as part of the `go-tests` CI job. See
+`docs/quality-requirement-tests.md` for full QRT definitions and evidence.
 
-| QRT | Test(s) | Threshold |
-|---|---|---|
-| [QRT-01](quality-requirement-tests.md#qrt-01--api-response-time-p95--200-ms) | `TestLatency_*` | p95 ≤ 200 ms |
-| [QRT-02](quality-requirement-tests.md#qrt-02--health-endpoint-returns-200) | `TestHealth` | HTTP 200 on every call |
-| [QRT-03](quality-requirement-tests.md#qrt-03--protected-routes-reject-unauthenticated-requests) | `TestWebCart_NoToken`, `TestCreateOrder_NoAuth`, `TestFavorites_NoAuth` | HTTP 401 with `{"detail":"Не авторизован"}` |
+| QRT | Test location | Status |
+|-----|--------------|--------|
+| QRT-01: API latency p95 ≤ 200ms | `backend/integration/latency_test.go` | ✅ Passing in CI |
+| QRT-02: Health endpoint returns 200 | `backend/integration/health_test.go` | ✅ Passing in CI |
+| QRT-03: Protected routes reject unauthenticated requests | `backend/integration/web_*_test.go` | ✅ Passing in CI |
 
-Do not comment out, skip, or lower thresholds to make QRTs pass — fix the underlying issue instead.
+---
+
+## Additional QA check — staticcheck
+
+**Tool:** `staticcheck` (honnef.co/go/tools)
+**CI job:** `go-staticcheck`
+**Status:** ✅ Passing
+
+Staticcheck catches unused code, incorrect API usage, and deprecated functions.
+Particularly useful for catching mistakes in JSON unmarshalling and error handling
+in the auth and recommendation services.
+
+---
+
+## CI integration
+
+All tests run automatically in `.gitlab-ci.yml` on every push to `main`.
+
+| CI job | What it runs | Status |
+|--------|-------------|--------|
+| `build` | Frontend build | ✅ |
+| `unit-tests` | Frontend Vitest tests | ✅ |
+| `frontend-tests` | Frontend Vitest + coverage | ✅ |
+| `go-tests` | Backend Go tests + coverage | ✅ |
+| `go-staticcheck` | Go static analysis | ✅ |
+| `lychee-check` | Markdown link checking | ✅ |
+
+Latest CI pipeline: https://gitlab.pg.innopolis.university/n.ionov/aromatype/-/pipelines/48135
