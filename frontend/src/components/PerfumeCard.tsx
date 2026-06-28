@@ -1,5 +1,4 @@
 import type { Recommendation } from '../types/api'
-import { openExternalLink } from '../hooks/useTelegram'
 
 interface PerfumeCardProps {
   recommendation: Recommendation
@@ -13,7 +12,7 @@ export default function PerfumeCard({ recommendation }: PerfumeCardProps) {
     const initData = window.Telegram?.WebApp?.initData ?? ''
     const base = `${window.location.origin}/perfume/${perfume.id}`
     const url = initData ? base + '?tg_init_data=' + encodeURIComponent(initData) : base
-    openExternalLink(url)
+    window.location.href = url
   }
 
   return (

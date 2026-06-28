@@ -4,13 +4,6 @@ import userEvent from '@testing-library/user-event'
 import PerfumeCard from '../PerfumeCard'
 import type { Recommendation } from '../../types/api'
 
-// Mock the Telegram hook
-vi.mock('../../hooks/useTelegram', () => ({
-  openExternalLink: vi.fn(),
-}))
-
-import { openExternalLink } from '../../hooks/useTelegram'
-
 const mockRecommendation: Recommendation = {
   perfume: {
     id: 1,
@@ -29,8 +22,16 @@ const mockRecommendation: Recommendation = {
 }
 
 describe('PerfumeCard', () => {
+  let navigatedTo = ''
+
   beforeEach(() => {
     vi.clearAllMocks()
+    navigatedTo = ''
+    Object.defineProperty(window, 'location', {
+      value: { ...window.location, origin: 'http://localhost', set href(url: string) { navigatedTo = url } },
+      writable: true,
+      configurable: true,
+    })
   })
 
   it('renders perfume name', () => {
@@ -67,12 +68,10 @@ describe('PerfumeCard', () => {
     expect(screen.getByText('Смотреть в магазине')).toBeInTheDocument()
   })
 
-  it('calls openExternalLink with correct URL when buy button clicked', async () => {
+  it('navigates to perfume page in same window when buy button clicked', async () => {
     render(<PerfumeCard recommendation={mockRecommendation} />)
     await userEvent.click(screen.getByText('Смотреть в магазине'))
-    expect(openExternalLink).toHaveBeenCalledWith(
-      expect.stringContaining('/perfume/1'),
-    )
+    expect(navigatedTo).toContain('/perfume/1')
   })
 
   it('renders notes as separate elements', () => {
