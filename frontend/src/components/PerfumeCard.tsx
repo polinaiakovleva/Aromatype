@@ -10,7 +10,10 @@ export default function PerfumeCard({ recommendation }: PerfumeCardProps) {
   const notes = [...perfume.notes_top, ...perfume.notes_middle, ...perfume.notes_base]
 
   function handleBuy(): void {
-    openExternalLink(`${window.location.origin}/perfume/${perfume.id}`)
+    const initData = window.Telegram?.WebApp?.initData ?? ''
+    const base = `${window.location.origin}/perfume/${perfume.id}`
+    const url = initData ? base + '?tg_init_data=' + encodeURIComponent(initData) : base
+    openExternalLink(url)
   }
 
   return (

@@ -52,14 +52,18 @@ export default function Results() {
 
       <button
         className="btn-primary"
-        onClick={() => window.Telegram?.WebApp?.openLink('https://aromatype.serveousercontent.com/')}
+        onClick={() => {
+          const initData = window.Telegram?.WebApp?.initData ?? ''
+          const base = 'https://aromatype.serveousercontent.com/'
+          const url = initData
+            ? base + '?tg_init_data=' + encodeURIComponent(initData)
+            : base
+          window.Telegram?.WebApp?.openLink(url)
+        }}
       >
         Перейти в магазин
       </button>
 
-      <button className="btn-fallback" onClick={handleRestart}>
-        Пройти заново
-      </button>
     </div>
   )
 }
