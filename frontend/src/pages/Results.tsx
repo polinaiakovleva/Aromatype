@@ -1,6 +1,5 @@
 import { useCallback } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { useMainButton } from '../hooks/useTelegram'
 import type { SurveyResponse } from '../types/api'
 import PerfumeCard from '../components/PerfumeCard'
 
@@ -18,12 +17,6 @@ export default function Results() {
   const state         = isResultsState(locationState) ? locationState : null
 
   const handleRestart = useCallback(() => navigate('/'), [navigate])
-
-  useMainButton({
-    text: 'Пройти заново',
-    onClick: handleRestart,
-    show: Boolean(state?.data),
-  })
 
   if (!state?.data) {
     return (
@@ -51,19 +44,22 @@ export default function Results() {
       </div>
 
       <button
-        className="btn-primary"
+        className="btn-buy"
         onClick={() => {
           const initData = window.Telegram?.WebApp?.initData ?? ''
           const base = 'https://aromatype.serveousercontent.com/'
           const url = initData
             ? base + '?tg_init_data=' + encodeURIComponent(initData)
             : base
-          window.Telegram?.WebApp?.openLink(url)
+          window.location.href = url
         }}
       >
         Перейти в магазин
       </button>
 
+      <button className="btn-fallback" onClick={handleRestart}>
+        Пройти заново
+      </button>
     </div>
   )
 }
