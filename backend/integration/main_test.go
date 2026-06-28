@@ -157,19 +157,6 @@ func validJWT(telegramID int64) string {
 	return token
 }
 
-func expiredJWT(telegramID int64) string {
-	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
-		"sub": fmt.Sprintf("%d", telegramID),
-		"exp": time.Now().Add(-48 * time.Hour).Unix(),
-		"iat": time.Now().Add(-49 * time.Hour).Unix(),
-	})
-	str, err := token.SignedString([]byte(testJWTSecretStr))
-	if err != nil {
-		panic(fmt.Sprintf("expiredJWT: %v", err))
-	}
-	return str
-}
-
 func validWidgetFields(telegramID int64, botToken string) map[string]string {
 	fields := map[string]string{
 		"id":         fmt.Sprintf("%d", telegramID),
@@ -259,14 +246,4 @@ func deleteReq(t *testing.T, path, token string) *http.Response {
 		t.Fatalf("DELETE %s: %v", path, err)
 	}
 	return resp
-}
-
-func decodeBody(t *testing.T, resp *http.Response) map[string]any {
-	t.Helper()
-	defer resp.Body.Close()
-	var out map[string]any
-	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
-		t.Fatalf("decode body: %v", err)
-	}
-	return out
 }
