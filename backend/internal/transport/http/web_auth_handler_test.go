@@ -18,7 +18,12 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 
 	"aromatype/internal/infrastructure/auth"
+	"aromatype/internal/usecase"
 )
+
+type noopVerifier struct{}
+
+func (noopVerifier) Verify(_ string) (int64, error) { return 0, nil }
 
 func init() {
 	gin.SetMode(gin.TestMode)
@@ -52,7 +57,7 @@ func buildWidgetHash(fields map[string]string, botToken string) string {
 
 func setupTestRouter() *gin.Engine {
 	jwtSvc := auth.NewService(testJWTSecret)
-	webAuthHandler := NewWebAuthHandler(testBotToken, jwtSvc)
+	webAuthHandler := NewWebAuthHandler(testBotToken, jwtSvc, usecase.AuthVerifier(noopVerifier{}))
 
 	r := gin.New()
 	web := r.Group("/api/web")

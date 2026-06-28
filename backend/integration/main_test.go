@@ -124,7 +124,7 @@ func startTestServer(p *pgxpool.Pool) *httptest.Server {
 		Admin:          transport.NewAdminHandler(catalogService),
 		AuthVerifier:   verifier,
 		AdminSecret:    testAdminToken,
-		WebAuth:        transport.NewWebAuthHandler(testBotToken, jwtSvc),
+		WebAuth:        transport.NewWebAuthHandler(testBotToken, jwtSvc, verifier),
 		Order:          transport.NewOrderHandler(orderService),
 		JWTSvc:         jwtSvc,
 		WebOrigin:      "",
