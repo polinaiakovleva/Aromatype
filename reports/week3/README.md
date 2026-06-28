@@ -84,7 +84,7 @@ favourites, product detail page) were also completed within this increment — s
 
 PBI types, Work Status values, requirement status, MoSCoW priority, Sprint milestone
 usage, MVP version tracking, and task-decomposition approach follow the shared
-definitions in [`Process_Requirements.md`](../../Process_Requirements.md).
+definitions in [`Process_Requirements.md`](https://gitlab.pg.innopolis.university/swp_26/swp_26/-/blob/main/Process_Requirements.md).
 
 In summary for this project:
 - **Types:** User Story (`US-XX`), Other PBI / supporting task (e.g. `US-14.1`), Course Task, Bug Report
@@ -153,7 +153,7 @@ which is intentionally stubbed and planned for MVP v2.
 
 | Artifact | Link |
 |---|---|
-| Process Requirements | [`Process_Requirements.md`](../../Process_Requirements.md) |
+| Process Requirements | [`Process_Requirements.md`](https://gitlab.pg.innopolis.university/swp_26/swp_26/-/blob/main/Process_Requirements.md) |
 | Roadmap | [`docs/roadmap.md`](../../docs/roadmap.md) |
 | Definition of Done | [`docs/definition-of-done.md`](../../docs/definition-of-done.md) |
 | Issue templates | [`.gitlab/issue_templates/`](../../.gitlab/issue_templates/) |

@@ -1,6 +1,7 @@
 accept = [200, 206, 429]
 
 exclude = [
+  "http://localhost",
   "http://10\\.",
   "https://t.me/",
   "https://drive.google.com",

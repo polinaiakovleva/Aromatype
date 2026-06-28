@@ -38,6 +38,40 @@ unit-tests:
       junit: frontend/coverage/junit.xml
     expire_in: 1 week
 
+go-tests:
+  image: golang:1.25
+  stage: test
+  script:
+    - cd backend
+    - go test ./... -cover -coverprofile=coverage.out
+  artifacts:
+    when: always
+    paths:
+      - backend/coverage.out
+    expire_in: 1 week
+
+go-staticcheck:
+  image: golang:1.25
+  stage: test
+  script:
+    - go install honnef.co/go/tools/cmd/staticcheck@latest
+    - cd backend
+    - staticcheck ./...
+
+frontend-tests:
+  stage: test
+  before_script:
+    - npm install -g pnpm
+  script:
+    - cd frontend
+    - pnpm install --frozen-lockfile
+    - pnpm exec vitest run --coverage
+  artifacts:
+    when: always
+    paths:
+      - frontend/coverage/
+    expire_in: 1 week
+
 lychee-check:
   image:
     name: lycheeverse/lychee:latest
