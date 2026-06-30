@@ -45,6 +45,7 @@ export default function Results() {
 
       <button
         className="btn-buy"
+        style={{ marginTop: 16 }}
         onClick={() => {
           const initData = window.Telegram?.WebApp?.initData ?? ''
           const base = 'https://aromatype.serveousercontent.com/'

@@ -1,6 +1,7 @@
 import { useNavigate, useLocation } from 'react-router-dom'
+import { useCart } from '../context/CartContext'
 
-const TABS = [
+const NAV_TABS = [
   {
     path: '/',
     label: 'Главная',
@@ -24,17 +25,6 @@ const TABS = [
     ),
   },
   {
-    path: '/cart',
-    label: 'Корзина',
-    icon: (
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z" />
-        <line x1="3" y1="6" x2="21" y2="6" />
-        <path d="M16 10a4 4 0 01-8 0" />
-      </svg>
-    ),
-  },
-  {
     path: '/profile',
     label: 'Профиль',
     icon: (
@@ -46,9 +36,18 @@ const TABS = [
   },
 ]
 
+const CART_ICON = (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z" />
+    <line x1="3" y1="6" x2="21" y2="6" />
+    <path d="M16 10a4 4 0 01-8 0" />
+  </svg>
+)
+
 export function BottomNav() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
+  const { openCart, itemCount } = useCart()
 
   function isActive(path: string) {
     if (path === '/') return pathname === '/'
@@ -57,7 +56,7 @@ export function BottomNav() {
 
   return (
     <nav className="bottom-nav" aria-label="Навигация">
-      {TABS.map((tab) => (
+      {NAV_TABS.map((tab) => (
         <button
           key={tab.path}
           className={`bottom-nav__tab${isActive(tab.path) ? ' bottom-nav__tab--active' : ''}`}
@@ -69,6 +68,20 @@ export function BottomNav() {
           {tab.label}
         </button>
       ))}
+
+      <button
+        className="bottom-nav__tab bottom-nav__tab--cart"
+        onClick={openCart}
+        aria-label="Корзина"
+      >
+        <span style={{ position: 'relative', display: 'inline-flex' }}>
+          {CART_ICON}
+          {itemCount > 0 && (
+            <span className="bottom-nav__badge">{itemCount > 9 ? '9+' : itemCount}</span>
+          )}
+        </span>
+        Корзина
+      </button>
     </nav>
   )
 }

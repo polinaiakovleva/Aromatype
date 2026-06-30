@@ -5,6 +5,8 @@ import { MemoryRouter } from 'react-router-dom'
 import { BottomNav } from '../BottomNav'
 
 const mockNavigate = vi.fn()
+const mockOpenCart = vi.fn()
+
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual<typeof import('react-router-dom')>('react-router-dom')
   return {
@@ -13,6 +15,10 @@ vi.mock('react-router-dom', async () => {
     useLocation: () => ({ pathname: '/' }),
   }
 })
+
+vi.mock('../../context/CartContext', () => ({
+  useCart: () => ({ openCart: mockOpenCart, itemCount: 0 }),
+}))
 
 function renderNav() {
   return render(
@@ -44,10 +50,10 @@ describe('BottomNav', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/catalog')
   })
 
-  it('navigates to cart on tab click', async () => {
+  it('opens cart sheet on cart tab click', async () => {
     renderNav()
     await userEvent.click(screen.getByLabelText('Корзина'))
-    expect(mockNavigate).toHaveBeenCalledWith('/cart')
+    expect(mockOpenCart).toHaveBeenCalled()
   })
 
   it('navigates to profile on tab click', async () => {
