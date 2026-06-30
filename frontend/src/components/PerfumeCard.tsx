@@ -1,4 +1,5 @@
 import type { Recommendation } from '../types/api'
+import { BottleIcon } from '../web/components/icons'
 
 interface PerfumeCardProps {
   recommendation: Recommendation
@@ -17,6 +18,13 @@ export default function PerfumeCard({ recommendation }: PerfumeCardProps) {
 
   return (
     <div className="perfume-card">
+      <div className="perfume-card__image">
+        {perfume.image_url
+          ? <img src={perfume.image_url} alt={`${perfume.brand} ${perfume.name}`} />
+          : <BottleIcon size={56} />
+        }
+      </div>
+
       <h3 className="perfume-name">{perfume.name}</h3>
       <p className="perfume-brand">{perfume.brand}</p>
 

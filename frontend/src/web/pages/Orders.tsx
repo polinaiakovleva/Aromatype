@@ -1,16 +1,17 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { getOrders } from '../../api/orders'
+import { getOrders, cancelOrder } from '../../api/orders'
 import { Loader } from '../components/Loader'
 import { LockIcon } from '../components/icons'
 import type { Order } from '../../types/api'
 
 const STATUS_LABELS: Record<string, string> = {
-  pending:  'Ожидает',
-  paid:     'Оплачен',
-  failed:   'Не удался',
-  refunded: 'Возвращён',
+  pending:   'Ожидает',
+  paid:      'Оплачен',
+  failed:    'Не удался',
+  refunded:  'Возвращён',
+  cancelled: 'Отменён',
 }
 
 function formatPrice(cents: number, currency: string) {
@@ -27,15 +28,30 @@ export function Orders() {
   const [orders, setOrders] = useState<Order[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [cancelling, setCancelling] = useState<number | null>(null)
 
-  useEffect(() => {
+  function loadOrders() {
     if (!user) return
     setLoading(true)
     getOrders()
       .then(({ orders }) => setOrders(orders))
       .catch((err) => setError(err instanceof Error ? err.message : 'Ошибка загрузки'))
       .finally(() => setLoading(false))
-  }, [user])
+  }
+
+  useEffect(() => { loadOrders() }, [user])
+
+  async function handleCancel(orderId: number) {
+    setCancelling(orderId)
+    try {
+      await cancelOrder(orderId)
+      setOrders((prev) => prev.map((o) => o.id === orderId ? { ...o, status: 'cancelled' } : o))
+    } catch {
+      setError('Не удалось отменить заказ')
+    } finally {
+      setCancelling(null)
+    }
+  }
 
   if (!user) {
     return (
@@ -106,6 +122,15 @@ export function Orders() {
                 <span className="order-card__date">{formatDate(order.created_at)}</span>
                 <span className="order-card__price">{formatPrice(order.amount_cents, order.currency)}</span>
               </div>
+              {order.status === 'pending' && (
+                <button
+                  className="order-card__cancel"
+                  onClick={() => void handleCancel(order.id)}
+                  disabled={cancelling === order.id}
+                >
+                  {cancelling === order.id ? 'Отменяем…' : 'Отменить заказ'}
+                </button>
+              )}
             </div>
           ))}
         </div>

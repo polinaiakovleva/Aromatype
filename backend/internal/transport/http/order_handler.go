@@ -1,6 +1,7 @@
 package http
 
 import (
+	"fmt"
 	"io"
 	"log"
 	"net/http"
@@ -22,9 +23,12 @@ func (h *OrderHandler) CreateOrder(c *gin.Context) {
 	tgID := webTelegramID(c)
 
 	var req struct {
-		PerfumeID   int    `json:"perfume_id"`
-		AmountCents int    `json:"amount_cents"`
-		Currency    string `json:"currency"`
+		PerfumeID       int    `json:"perfume_id"`
+		AmountCents     int    `json:"amount_cents"`
+		Currency        string `json:"currency"`
+		Phone           string `json:"phone"`
+		Email           string `json:"email"`
+		DeliveryAddress string `json:"delivery_address"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"detail": "Неверный формат запроса"})
@@ -38,8 +42,20 @@ func (h *OrderHandler) CreateOrder(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"detail": "currency обязателен"})
 		return
 	}
+	if req.Phone == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"detail": "phone обязателен"})
+		return
+	}
+	if req.Email == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"detail": "email обязателен"})
+		return
+	}
+	if req.DeliveryAddress == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"detail": "delivery_address обязателен"})
+		return
+	}
 
-	order, err := h.orders.CreateOrder(c.Request.Context(), tgID, req.PerfumeID, req.AmountCents, req.Currency)
+	order, err := h.orders.CreateOrder(c.Request.Context(), tgID, req.PerfumeID, req.AmountCents, req.Currency, req.Phone, req.Email, req.DeliveryAddress)
 	if err != nil {
 		log.Printf("CreateOrder error: %v", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"detail": "Ошибка сервера"})
@@ -72,6 +88,24 @@ func (h *OrderHandler) GetOrders(c *gin.Context) {
 		})
 	}
 	c.JSON(http.StatusOK, gin.H{"orders": dtos})
+}
+
+func (h *OrderHandler) CancelOrder(c *gin.Context) {
+	tgID := webTelegramID(c)
+
+	var orderID int
+	if _, err := fmt.Sscan(c.Param("id"), &orderID); err != nil || orderID <= 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"detail": "Неверный id заказа"})
+		return
+	}
+
+	if err := h.orders.CancelOrder(c.Request.Context(), tgID, orderID); err != nil {
+		log.Printf("CancelOrder error: %v", err)
+		c.JSON(http.StatusNotFound, gin.H{"detail": "Заказ не найден или уже нельзя отменить"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"ok": true})
 }
 
 func (h *OrderHandler) Webhook(c *gin.Context) {
