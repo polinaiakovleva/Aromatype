@@ -76,6 +76,7 @@ func NewRouter(h Handlers) *gin.Engine {
 
 			protected.POST("/orders", h.Order.CreateOrder)
 			protected.GET("/orders", h.Order.GetOrders)
+			protected.DELETE("/orders/:id", h.Order.CancelOrder)
 		}
 	}
 

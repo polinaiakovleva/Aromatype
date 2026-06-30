@@ -569,6 +569,63 @@ a { color: inherit; text-decoration: none; }
 
 .cart-sheet__total-label { color: var(--text-muted); font-size: 14px; }
 .cart-sheet__total-price { font-family: var(--font-serif); font-size: 22px; font-weight: 600; }
+.cart-sheet__error { color: var(--accent); font-size: 13px; text-align: center; }
+.cart-sheet__back {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-muted);
+  padding: 0;
+  display: flex;
+  align-items: center;
+}
+
+.delivery-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.delivery-form__label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+.delivery-form__input {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 15px;
+  font-family: inherit;
+  outline: none;
+  width: 100%;
+  box-sizing: border-box;
+}
+.delivery-form__input:focus { border-color: var(--accent); }
+.delivery-form__textarea { resize: none; }
+.delivery-form__hint {
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: center;
+  padding: 8px 0 0;
+}
+
+.cart-confirmation {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 40px 24px;
+  flex: 1;
+}
+.cart-confirmation__icon { color: #4caf50; margin-bottom: 16px; }
+.cart-confirmation__title { font-family: var(--font-serif); font-size: 22px; font-weight: 600; margin-bottom: 8px; }
+.cart-confirmation__sub { color: var(--text-muted); font-size: 14px; line-height: 1.5; }
 
 /* ─── Home Page ─── */
 .hero {
@@ -1150,10 +1207,24 @@ a { color: inherit; text-decoration: none; }
   padding: 3px 10px;
   border-radius: var(--radius-pill);
 }
-.order-card__status--pending  { background: #fef3c7; color: #92400e; }
-.order-card__status--paid     { background: #d1fae5; color: #065f46; }
-.order-card__status--failed   { background: #fee2e2; color: #991b1b; }
-.order-card__status--refunded { background: #e0e7ff; color: #3730a3; }
+.order-card__status--pending   { background: #fef3c7; color: #92400e; }
+.order-card__status--paid      { background: #d1fae5; color: #065f46; }
+.order-card__status--failed    { background: #fee2e2; color: #991b1b; }
+.order-card__status--refunded  { background: #e0e7ff; color: #3730a3; }
+.order-card__status--cancelled { background: #f3f4f6; color: #6b7280; }
+
+.order-card__cancel {
+  margin-top: 10px;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--accent);
+  font-size: 13px;
+  cursor: pointer;
+}
+.order-card__cancel:disabled { opacity: 0.5; cursor: not-allowed; }
 
 /* ─── Utilities ─── */
 .sr-only {

@@ -19,18 +19,18 @@ func NewOrderRepository(pool *pgxpool.Pool) *OrderRepository {
 }
 
 // Create resolves telegramID → users.id (upsert), then inserts the order.
-func (r *OrderRepository) Create(ctx context.Context, telegramID int64, perfumeID, amountCents int, currency string) (domain.Order, error) {
+func (r *OrderRepository) Create(ctx context.Context, telegramID int64, perfumeID, amountCents int, currency, phone, email, deliveryAddress string) (domain.Order, error) {
 	userID, err := upsertUser(ctx, r.pool, telegramID)
 	if err != nil {
 		return domain.Order{}, err
 	}
 	var o domain.Order
 	err = r.pool.QueryRow(ctx, `
-		INSERT INTO orders (user_id, perfume_id, amount_cents, currency)
-		VALUES ($1, $2, $3, $4)
-		RETURNING id, user_id, perfume_id, status, amount_cents, currency, created_at, updated_at`,
-		userID, perfumeID, amountCents, currency,
-	).Scan(&o.ID, &o.UserID, &o.PerfumeID, &o.Status, &o.AmountCents, &o.Currency, &o.CreatedAt, &o.UpdatedAt)
+		INSERT INTO orders (user_id, perfume_id, amount_cents, currency, phone, email, delivery_address)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)
+		RETURNING id, user_id, perfume_id, status, amount_cents, currency, phone, email, delivery_address, created_at, updated_at`,
+		userID, perfumeID, amountCents, currency, phone, email, deliveryAddress,
+	).Scan(&o.ID, &o.UserID, &o.PerfumeID, &o.Status, &o.AmountCents, &o.Currency, &o.Phone, &o.Email, &o.DeliveryAddress, &o.CreatedAt, &o.UpdatedAt)
 	if err != nil {
 		return domain.Order{}, fmt.Errorf("Create order: %w", err)
 	}
@@ -96,4 +96,21 @@ func (r *OrderRepository) UpdateStatus(ctx context.Context, id int, status domai
 		string(status), providerRef, id,
 	)
 	return err
+}
+
+func (r *OrderRepository) Cancel(ctx context.Context, id int, telegramID int64) error {
+	tag, err := r.pool.Exec(ctx, `
+		UPDATE orders SET status='cancelled', updated_at=NOW()
+		WHERE id=$1
+		  AND status='pending'
+		  AND user_id=(SELECT id FROM users WHERE telegram_id=$2)`,
+		id, telegramID,
+	)
+	if err != nil {
+		return fmt.Errorf("Cancel order: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return domain.ErrOrderNotFound
+	}
+	return nil
 }

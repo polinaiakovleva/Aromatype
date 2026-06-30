@@ -1,5 +1,5 @@
 import {
-  createContext, useContext, useState, useCallback, type ReactNode,
+  createContext, useContext, useState, useCallback, useEffect, type ReactNode,
 } from 'react'
 import type { CartItem } from '../../types/api'
 import {
@@ -33,6 +33,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const itemCount = items.reduce((s, i) => s + i.quantity, 0) + pendingCount
   const total = items.reduce((s, i) => s + i.perfume.price * i.quantity, 0)
+
+  useEffect(() => {
+    if (!user) {
+      setItems([])
+      setOpen(false)
+    }
+  }, [user])
 
   const fetchCart = useCallback(async () => {
     if (!user) return
