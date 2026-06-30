@@ -1,0 +1,134 @@
+@startuml AromaType Component Diagram
+
+skinparam componentStyle rectangle
+skinparam backgroundColor #FEFEFE
+skinparam component {
+  BackgroundColor #F5F0EB
+  BorderColor #8B6F47
+  FontColor #2C2C2C
+}
+skinparam database {
+  BackgroundColor #EAF0FB
+  BorderColor #4A6FA5
+}
+skinparam actor {
+  BackgroundColor #F5F0EB
+  BorderColor #8B6F47
+}
+skinparam cloud {
+  BackgroundColor #FFF8E7
+  BorderColor #C8952A
+}
+skinparam arrow {
+  Color #555555
+}
+
+actor "User\n(Browser / Telegram)" as User
+
+cloud "Telegram Platform" {
+  component "Telegram Bot API" as TelegramAPI
+  component "Login Widget" as LoginWidget
+}
+
+cloud "OpenRouter" {
+  component "GPT-4o-mini\nLLM API" as LLM
+}
+
+package "Docker Host" {
+
+  component "Caddy\nReverse Proxy" as Caddy <<reverse proxy>>
+
+  package "Frontend (Vite Bundle)" {
+    component "TMA Frontend\n(React 18 + TypeScript)" as TMA
+    component "Web Shop Frontend\n(React 18 + TypeScript)" as WebShop
+    note right of TMA
+      Rendered when
+      Telegram.WebApp.initData
+      is present and no
+      tg_init_data URL param
+    end note
+  }
+
+  package "Go Backend (Gin)" {
+
+    package "Transport Layer" {
+      component "HTTP Router\n/api/v1  /api/web  /admin" as Router
+      component "TMA Auth Middleware\n(HMAC-SHA256 initData)" as TMAMiddleware
+      component "JWT Auth Middleware\n(Bearer token)" as JWTMiddleware
+      component "Admin Auth Middleware\n(secret token)" as AdminMiddleware
+    }
+
+    package "Usecase Layer" {
+      component "PerfumeService" as PerfumeSvc
+      component "RecommendationService" as RecSvc
+      component "CartService" as CartSvc
+      component "FavoriteService" as FavSvc
+      component "OrderService" as OrderSvc
+    }
+
+    package "Infrastructure Layer" {
+      component "PostgresRepos\n(perfume/cart/favorites\n/order/user)" as PgRepos
+      component "LLM Client\n(OpenRouter)" as LLMClient
+      component "Telegram Verifier\n(initData / Login Widget)" as TgVerifier
+      component "JWT Service\n(issue / verify)" as JWTSvc
+      component "Payment Stub\n(StubProvider)" as PaymentStub
+    }
+  }
+
+  database "PostgreSQL 16" as PG {
+    component "perfumes" as tPerfumes
+    component "users" as tUsers
+    component "cart_items" as tCart
+    component "favorites" as tFavs
+    component "orders" as tOrders
+  }
+}
+
+' ── User flows ──────────────────────────────────────────
+User --> Caddy : HTTPS
+
+Caddy --> TMA      : serves static bundle
+Caddy --> WebShop  : serves static bundle
+Caddy --> Router   : reverse proxy /api/** (HTTP)
+
+' ── Frontend → Backend ──────────────────────────────────
+TMA     --> Router : HTTPS REST\n(X-Telegram-Init-Data)
+WebShop --> Router : HTTPS REST\n(Authorization: Bearer JWT)
+
+' ── TMA auth ────────────────────────────────────────────
+TMA --> TelegramAPI  : launched via Bot API
+TMA --> LoginWidget  : not used (TMA uses initData)
+WebShop --> LoginWidget : Telegram Login Widget\n(hash verification)
+
+' ── Transport → Usecase ─────────────────────────────────
+Router --> TMAMiddleware
+Router --> JWTMiddleware
+Router --> AdminMiddleware
+Router --> PerfumeSvc
+Router --> RecSvc
+Router --> CartSvc
+Router --> FavSvc
+Router --> OrderSvc
+
+' ── Usecase → Infrastructure ────────────────────────────
+RecSvc   --> LLMClient
+RecSvc   --> PgRepos
+PerfumeSvc --> PgRepos
+CartSvc  --> PgRepos
+FavSvc   --> PgRepos
+OrderSvc --> PgRepos
+OrderSvc --> PaymentStub
+
+TMAMiddleware --> TgVerifier
+JWTMiddleware --> JWTSvc
+Router        --> TgVerifier : Login Widget verify\n(web auth)
+Router        --> JWTSvc     : issue JWT on login
+
+' ── Infrastructure → External ───────────────────────────
+LLMClient --> LLM : HTTPS (OpenRouter API)
+TgVerifier --> TelegramAPI : bot token\nvalidation (offline HMAC)
+
+' ── Infrastructure → DB ─────────────────────────────────
+PgRepos --> PG : SQL (pgx/v5)
+
+@enduml
