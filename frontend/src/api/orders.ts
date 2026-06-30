@@ -19,7 +19,7 @@ export function createOrder(
 ): Promise<{ order_id: number; status: string }> {
   return webRequest<{ order_id: number; status: string }>('/orders', {
     method: 'POST',
-    data: { perfume_id: perfumeId, amount_cents: amountCents, currency, ...delivery },
+    body: { perfume_id: perfumeId, amount_cents: amountCents, currency, ...delivery },
   })
 }
 
