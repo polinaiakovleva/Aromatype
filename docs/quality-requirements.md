@@ -34,3 +34,4 @@ Three measurable quality requirements for AromaType, following ISO/IEC 25010.
 - **Threshold**: HTTP 401 with exact error body on every unauthenticated request
 - **Rationale**: Cart and order data is personal; unauthenticated reads are a privacy violation regardless of whether data exists for that user.
 - **Linked QRT**: [QRT-03](quality-requirement-tests.md#qrt-03--protected-routes-reject-unauthenticated-requests)
+- **Architecture decision**: [ADR-002 — Telegram-only Authentication](architecture/adr/0002-telegram-auth.md)

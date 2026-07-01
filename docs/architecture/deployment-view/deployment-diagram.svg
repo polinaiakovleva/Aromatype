@@ -1,0 +1,149 @@
+<svg viewBox="0 0 940 610" xmlns="http://www.w3.org/2000/svg" font-family="Arial, sans-serif" font-size="12">
+  <defs>
+    <marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L8,3 z" fill="#555"/>
+    </marker>
+    <marker id="arr-green" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L8,3 z" fill="#2a6020"/>
+    </marker>
+    <marker id="arr-orange" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L8,3 z" fill="#cc8800"/>
+    </marker>
+    <marker id="arr-red" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L8,3 z" fill="#c0334d"/>
+    </marker>
+    <marker id="arr-dashed" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L8,3 z" fill="#888"/>
+    </marker>
+  </defs>
+
+  <!-- Background -->
+  <rect width="940" height="610" fill="#ffffff"/>
+
+  <!-- Title -->
+  <text x="470" y="26" text-anchor="middle" font-size="15" font-weight="bold" fill="#222">AromaType — Deployment View</text>
+
+  <!-- ═══════════════════════════════════════════════
+       USER DEVICES  (x=20..185, y=55..200)
+  ═══════════════════════════════════════════════ -->
+  <rect x="20" y="55" width="165" height="145" rx="8" fill="#f0f4ff" stroke="#7090cc" stroke-width="1.5" stroke-dasharray="6,3"/>
+  <text x="102" y="74" text-anchor="middle" font-size="11" font-weight="bold" fill="#3050a0">User Devices</text>
+
+  <!-- Telegram Client -->
+  <rect x="35" y="82" width="135" height="45" rx="5" fill="#dce8ff" stroke="#7090cc" stroke-width="1"/>
+  <text x="102" y="100" text-anchor="middle" font-size="11" font-weight="bold" fill="#1a3070">Telegram Client</text>
+  <text x="102" y="116" text-anchor="middle" font-size="10" fill="#3050a0">(TMA Frontend)</text>
+
+  <!-- Web Browser -->
+  <rect x="35" y="140" width="135" height="45" rx="5" fill="#dce8ff" stroke="#7090cc" stroke-width="1"/>
+  <text x="102" y="158" text-anchor="middle" font-size="11" font-weight="bold" fill="#1a3070">Web Browser</text>
+  <text x="102" y="174" text-anchor="middle" font-size="10" fill="#3050a0">(Web Shop Frontend)</text>
+
+  <!-- ═══════════════════════════════════════════════
+       UNIVERSITY VM  (x=225..720, y=55..500)
+  ═══════════════════════════════════════════════ -->
+  <rect x="225" y="55" width="495" height="445" rx="10" fill="#f5fff5" stroke="#50a050" stroke-width="2" stroke-dasharray="8,4"/>
+  <text x="472" y="76" text-anchor="middle" font-size="12" font-weight="bold" fill="#1a6020">University VM  ·  10.93.26.174</text>
+
+  <!-- Docker internal network -->
+  <rect x="245" y="88" width="455" height="397" rx="8" fill="#eafaea" stroke="#80c080" stroke-width="1.5" stroke-dasharray="4,3"/>
+  <text x="472" y="106" text-anchor="middle" font-size="10" fill="#3a7030" font-style="italic">Docker Network: internal</text>
+
+  <!-- Caddy container  (y=118..208) -->
+  <rect x="265" y="118" width="195" height="90" rx="7" fill="#d4edda" stroke="#3a7a3a" stroke-width="1.5"/>
+  <text x="362" y="137" text-anchor="middle" font-size="10" fill="#555" font-style="italic">caddy:80/443  «container»</text>
+  <text x="362" y="157" text-anchor="middle" font-size="13" font-weight="bold" fill="#1a4020">Caddy 2</text>
+  <text x="362" y="174" text-anchor="middle" font-size="10" fill="#2a5030">Reverse Proxy + Static Files</text>
+  <text x="362" y="188" text-anchor="middle" font-size="10" fill="#2a5030">:80 / :443</text>
+
+  <!-- Go Backend container  (y=248..338) -->
+  <rect x="265" y="248" width="195" height="90" rx="7" fill="#d4edda" stroke="#3a7a3a" stroke-width="1.5"/>
+  <text x="362" y="267" text-anchor="middle" font-size="10" fill="#555" font-style="italic">server:8080  «container»</text>
+  <text x="362" y="287" text-anchor="middle" font-size="13" font-weight="bold" fill="#1a4020">Go 1.25 · Gin</text>
+  <text x="362" y="304" text-anchor="middle" font-size="10" fill="#2a5030">HTTP API  (:8080 internal)</text>
+  <text x="362" y="318" text-anchor="middle" font-size="10" fill="#2a5030">Transport / Usecase / Infra</text>
+
+  <!-- PostgreSQL container  (y=378..468) -->
+  <rect x="265" y="378" width="195" height="90" rx="7" fill="#d4edda" stroke="#3a7a3a" stroke-width="1.5"/>
+  <text x="362" y="397" text-anchor="middle" font-size="10" fill="#555" font-style="italic">db:5432  «container»</text>
+  <text x="362" y="417" text-anchor="middle" font-size="13" font-weight="bold" fill="#1a4020">PostgreSQL 16</text>
+  <text x="362" y="434" text-anchor="middle" font-size="10" fill="#2a5030">Primary datastore</text>
+  <text x="362" y="448" text-anchor="middle" font-size="10" fill="#2a5030">(:5432 internal)</text>
+
+  <!-- ═══════════════════════════════════════════════
+       EXTERNAL SERVICES
+  ═══════════════════════════════════════════════ -->
+
+  <!-- Telegram Infrastructure  (x=755..905, y=88..220) -->
+  <rect x="755" y="88" width="160" height="132" rx="10" fill="#fff3e0" stroke="#cc8800" stroke-width="1.5" stroke-dasharray="6,3"/>
+  <text x="835" y="108" text-anchor="middle" font-size="11" font-weight="bold" fill="#7a4800">Telegram</text>
+  <text x="835" y="122" text-anchor="middle" font-size="11" font-weight="bold" fill="#7a4800">Infrastructure</text>
+  <rect x="772" y="132" width="126" height="72" rx="5" fill="#ffe8b0" stroke="#cc8800" stroke-width="1"/>
+  <text x="835" y="151" text-anchor="middle" font-size="11" font-weight="bold" fill="#4a2800">Telegram Bot API</text>
+  <text x="835" y="167" text-anchor="middle" font-size="10" fill="#6a3800">initData · webhook</text>
+  <text x="835" y="182" text-anchor="middle" font-size="10" fill="#6a3800">Login Widget hash</text>
+
+  <!-- OpenRouter  (x=755..905, y=258..368) -->
+  <rect x="755" y="258" width="160" height="110" rx="10" fill="#fce4ec" stroke="#c0334d" stroke-width="1.5" stroke-dasharray="6,3"/>
+  <text x="835" y="278" text-anchor="middle" font-size="11" font-weight="bold" fill="#8a1530">OpenRouter</text>
+  <rect x="772" y="288" width="126" height="64" rx="5" fill="#f8bbd0" stroke="#c0334d" stroke-width="1"/>
+  <text x="835" y="308" text-anchor="middle" font-size="11" font-weight="bold" fill="#6a0020">LLM API</text>
+  <text x="835" y="326" text-anchor="middle" font-size="10" fill="#8a1530">GPT-4o-mini</text>
+
+  <!-- ═══════════════════════════════════════════════
+       ARROWS
+  ═══════════════════════════════════════════════ -->
+
+  <!-- ── TMA Client → Caddy (elbow: right → down → right) ── -->
+  <path d="M 170 104 H 225 V 148 H 265" fill="none" stroke="#555" stroke-width="1.5" marker-end="url(#arr)"/>
+  <!-- label box -->
+  <rect x="173" y="86" width="120" height="29" rx="3" fill="#ffffff" stroke="#aaa" stroke-width="0.8"/>
+  <text x="233" y="99" text-anchor="middle" font-size="9" font-weight="bold" fill="#333">HTTPS :443</text>
+  <text x="233" y="111" text-anchor="middle" font-size="9" fill="#555">TMA initData header</text>
+
+  <!-- ── Web Browser → Caddy (elbow: right → down → right) ── -->
+  <path d="M 170 162 H 225 V 175 H 265" fill="none" stroke="#555" stroke-width="1.5" marker-end="url(#arr)"/>
+  <rect x="173" y="152" width="80" height="18" rx="3" fill="#ffffff" stroke="#aaa" stroke-width="0.8"/>
+  <text x="213" y="164" text-anchor="middle" font-size="9" fill="#555">JWT Bearer</text>
+
+  <!-- ── Caddy → Go Backend (vertical) ── -->
+  <path d="M 362 208 V 248" fill="none" stroke="#2a6020" stroke-width="1.5" marker-end="url(#arr-green)"/>
+  <rect x="368" y="220" width="120" height="18" rx="3" fill="#ffffff" stroke="#b0d0b0" stroke-width="0.8"/>
+  <text x="428" y="232" text-anchor="middle" font-size="9" fill="#2a6020">HTTP :8080  /api/**</text>
+
+  <!-- ── Go Backend → PostgreSQL (vertical) ── -->
+  <path d="M 362 338 V 378" fill="none" stroke="#2a6020" stroke-width="1.5" marker-end="url(#arr-green)"/>
+  <rect x="368" y="350" width="110" height="18" rx="3" fill="#ffffff" stroke="#b0d0b0" stroke-width="0.8"/>
+  <text x="423" y="362" text-anchor="middle" font-size="9" fill="#2a6020">TCP :5432  pgx/v5</text>
+
+  <!-- ── Go Backend → Telegram (elbow: right → up → right) ── -->
+  <path d="M 460 275 H 620 V 168 H 755" fill="none" stroke="#cc8800" stroke-width="1.5" marker-end="url(#arr-orange)"/>
+  <rect x="565" y="155" width="185" height="28" rx="3" fill="#ffffff" stroke="#e8c070" stroke-width="0.8"/>
+  <text x="657" y="167" text-anchor="middle" font-size="9" font-weight="bold" fill="#8a5500">HTTPS</text>
+  <text x="657" y="179" text-anchor="middle" font-size="9" fill="#8a5500">verify initData / Login Widget hash</text>
+
+  <!-- ── Go Backend → OpenRouter (horizontal) ── -->
+  <path d="M 460 305 H 755" fill="none" stroke="#c0334d" stroke-width="1.5" marker-end="url(#arr-red)"/>
+  <rect x="540" y="290" width="175" height="18" rx="3" fill="#ffffff" stroke="#e8a0b0" stroke-width="0.8"/>
+  <text x="627" y="302" text-anchor="middle" font-size="9" fill="#8a1530">HTTPS REST  (survey → recommendations)</text>
+
+  <!-- ── Telegram → TMA  (dashed, above everything) ── -->
+  <path d="M 755 100 V 42 H 102 V 82" fill="none" stroke="#888" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#arr-dashed)"/>
+  <rect x="330" y="30" width="200" height="18" rx="3" fill="#ffffff" stroke="#bbb" stroke-width="0.8"/>
+  <text x="430" y="42" text-anchor="middle" font-size="9" fill="#666">opens Mini App in Telegram client</text>
+
+  <!-- ═══════════════════════════════════════════════
+       LEGEND
+  ═══════════════════════════════════════════════ -->
+  <rect x="20" y="530" width="340" height="68" rx="5" fill="#f9f9f9" stroke="#ccc" stroke-width="1"/>
+  <text x="30" y="548" font-size="10" font-weight="bold" fill="#333">Legend</text>
+
+  <line x1="30" y1="560" x2="70" y2="560" stroke="#555" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="78" y="564" font-size="10" fill="#333">synchronous call</text>
+
+  <line x1="30" y1="580" x2="70" y2="580" stroke="#888" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#arr-dashed)"/>
+  <text x="78" y="584" font-size="10" fill="#333">async / platform trigger</text>
+
+  <line x1="195" y1="560" x2="235" y2="560" stroke="#2a6020" stroke-width="1.5" marker-end="url(#arr-green)"/>
+  <text x="243" y="564" font-size="10" fill="#333">internal Docker network</text>
+</svg>

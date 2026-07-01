@@ -65,3 +65,51 @@ The main coupling risk is the shared frontend bundle: TMA and Web Shop share `sr
 | **QR-01 Performance (p95 ≤ 200 ms)** | The layered backend avoids cross-layer blocking: Transport does no I/O, Usecase coordinates but does not implement I/O, Infrastructure holds the connection pool. Caddy adds minimal proxy overhead. The absence of an ORM keeps query paths short. |
 | **QR-02 Availability (health check ≤ 1 s)** | `GET /api/v1/health` is handled at the Transport layer with a direct pool ping, bypassing Usecase and Infrastructure business logic. Caddy can route around a crashed backend instance in a multi-replica setup. |
 | **QR-03 Security (401 on unauthenticated access)** | Authentication is enforced at the Transport layer by dedicated middleware (`TelegramAuth`, `RequireWebAuth`, `AdminAuth`) before any handler or Usecase code runs. The middleware is registered per route group, making it impossible to accidentally expose a protected route without explicit middleware attachment. |
+
+---
+
+## Deployment View
+
+### Diagram
+
+Source: [`deployment-view/deployment-diagram.puml`](deployment-view/deployment-diagram.puml)
+
+![Deployment Diagram](deployment-view/deployment-diagram.svg)
+
+> To regenerate the SVG from the PlantUML source: `plantuml -tsvg docs/architecture/deployment-view/deployment-diagram.puml`
+
+### What the diagram shows
+
+AromaType runs as three Docker containers on a single **University VM** (`10.93.26.174`), connected via an internal Docker bridge network.
+
+| Container | Image / Runtime | Exposed ports | Role |
+|---|---|---|---|
+| `caddy` | Caddy 2 (custom image) | :80, :443 | TLS termination, static bundle serving, `/api/**` reverse-proxy |
+| `server` | Go 1.25 binary (scratch image) | :8080 (internal only) | Gin HTTP API — Transport / Usecase / Infrastructure layers |
+| `db` | `postgres:16-alpine` | :5432 (internal only) | Primary datastore |
+
+**External systems** reachable from the `server` container:
+- **Telegram Infrastructure** — HMAC verification of TMA `initData` (Mini App verifier) and Login Widget payloads (web verifier). No persistent webhook; verification is done on-request using the bot token.
+- **OpenRouter / GPT-4o-mini** — HTTPS REST call made by the LLM usecase during survey processing.
+
+**User paths:**
+- Telegram users open the TMA inside Telegram; the Telegram client launches the Mini App URL. The TMA authenticates each request with `X-Telegram-Init-Data`.
+- When a TMA user navigates to the web shop, `window.location.href` forwards them to the Caddy origin with `?tg_init_data=…` in the URL. The web shop auto-calls `POST /api/web/auth/tma` to exchange initData for a JWT.
+- Browser users who visit the web shop directly authenticate via the Telegram Login Widget → `POST /api/web/auth/telegram` → JWT.
+
+### Deployment decisions
+
+| Decision | Rationale |
+|---|---|
+| Single VM, single compose stack | Sufficient for the expected load at university-project scale; avoids Kubernetes overhead. |
+| Caddy as reverse proxy | Automatic HTTPS (Let's Encrypt), zero-config static file serving, minimal configuration surface. |
+| Internal Docker network | `server` and `db` are not exposed to the public internet; only Caddy has public ports. |
+| No load balancer | Single-replica deployment; horizontal scaling would require a session-less token approach — already satisfied by stateless JWTs. |
+
+---
+
+## Architecture Decision Records
+
+| ID | Title | Status |
+|---|---|---|
+| [ADR-002](adr/0002-telegram-auth.md) | Telegram-only Authentication for the Web Marketplace | Accepted |
