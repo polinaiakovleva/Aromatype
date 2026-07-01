@@ -82,7 +82,7 @@ lychee-check:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
   allow_failure: false
 
-  pages:
+pages:
   stage: deploy
   image: harbor.pg.innopolis.university/docker-hub-cache/node:20
   script:
