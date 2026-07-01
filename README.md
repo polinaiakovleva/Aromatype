@@ -6,6 +6,10 @@ explains why each one fits — in Russian, in plain language.
 
 Includes a web shop with cart and favourites.
 
+## Documentation
+
+Full project documentation is hosted at [aromatype-86047c.pages.pg.innopolis.university](http://aromatype-86047c.pages.pg.innopolis.university)
+
 ## Stack
 
 | Layer | Technology |

@@ -100,6 +100,7 @@ tied to Sprint milestones rather than continuous automatic tagging.
 
 ## Related documentation
 
+- [Hosted documentation site](http://aromatype-86047c.pages.pg.innopolis.university)
 - [Definition of Done](./definition-of-done.md)
 - [Architecture documentation](./architecture/README.md)
 - [Roadmap](./roadmap.md)
