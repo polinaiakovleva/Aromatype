@@ -1,0 +1,68 @@
+@startuml AromaType Deployment Diagram
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam nodeBorderColor #555555
+skinparam nodeFontStyle bold
+skinparam componentBorderColor #555555
+skinparam arrowColor #333333
+skinparam arrowFontSize 10
+
+title AromaType — Deployment View
+
+'-------- User Devices --------
+node "User Devices" <<device>> {
+  component [Telegram Client\n(TMA Frontend)] as TMA
+  component [Web Browser\n(Web Shop Frontend)] as Browser
+}
+
+'-------- University VM --------
+node "University VM\n10.93.26.174" <<server>> {
+
+  node "Docker Network: internal" <<execution environment>> {
+
+    node "caddy:80/443" <<container>> {
+      component [Caddy 2\nReverse Proxy\n+ Static Files] as Caddy
+    }
+
+    node "server:8080" <<container>> {
+      component [Go 1.25\nGin HTTP API\n(:8080 internal)] as GoBackend
+    }
+
+    node "db:5432" <<container>> {
+      database [PostgreSQL 16\n(:5432 internal)] as Postgres
+    }
+
+  }
+}
+
+'-------- External Services --------
+cloud "Telegram Infrastructure" <<external>> {
+  component [Telegram Bot API\n(initData / webhook)] as TelegramAPI
+}
+
+cloud "OpenRouter" <<external>> {
+  component [LLM API\n(GPT-4o-mini)] as LLM
+}
+
+'-------- Connections --------
+
+' User → Caddy
+TMA      --> Caddy       : HTTPS :443\n(TMA initData header)
+Browser  --> Caddy       : HTTPS :443\n(JWT Bearer)
+
+' Caddy → Backend
+Caddy    --> GoBackend   : HTTP :8080\n(reverse proxy /api/**)
+
+' Backend → DB
+GoBackend --> Postgres   : TCP :5432\n(pgx/v5 pool)
+
+' Backend → External
+GoBackend --> TelegramAPI : HTTPS\n(verify initData / Login Widget hash)
+GoBackend --> LLM         : HTTPS REST\n(survey → recommendations)
+
+' TMA launch path
+TelegramAPI ..> TMA : opens Mini App\nin Telegram client
+
+@enduml

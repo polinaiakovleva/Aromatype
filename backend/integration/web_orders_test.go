@@ -11,9 +11,12 @@ func TestCreateOrder_Valid(t *testing.T) {
 	token := validJWT(40001)
 
 	body := map[string]any{
-		"perfume_id":   pid,
-		"amount_cents": 9900,
-		"currency":     "RUB",
+		"perfume_id":       pid,
+		"amount_cents":     9900,
+		"currency":         "RUB",
+		"phone":            "+79991234567",
+		"email":            "test@example.com",
+		"delivery_address": "Москва, ул. Тестовая, д. 1",
 	}
 	resp := postJSON(t, "/api/web/orders", token, body)
 	defer resp.Body.Close()
