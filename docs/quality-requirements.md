@@ -12,6 +12,7 @@ Three measurable quality requirements for AromaType, following ISO/IEC 25010.
 - **Threshold**: p95 ≤ 200 ms
 - **Rationale**: Telegram Mini App users abandon interactions that feel slow; 200 ms is the threshold below which latency is imperceptible.
 - **Linked QRT**: [QRT-01](quality-requirement-tests.md#qrt-01--api-response-time-p95--200-ms)
+- **Related ADR**: [ADR-003 — OpenRouter as LLM Provider](architecture/adr/0003-llm-provider.md) — documents why the survey endpoint is excluded from this threshold
 
 ---
 
@@ -23,6 +24,7 @@ Three measurable quality requirements for AromaType, following ISO/IEC 25010.
 - **Threshold**: HTTP 200 within 1 s
 - **Rationale**: Caddy uses the health endpoint for routing; a broken health check takes down the entire site silently.
 - **Linked QRT**: [QRT-02](quality-requirement-tests.md#qrt-02--health-endpoint-returns-200)
+- **Related ADR**: [ADR-003 — OpenRouter as LLM Provider](architecture/adr/0003-llm-provider.md) — LLM provider availability is a separate risk; health check covers the backend+DB path only
 
 ---
 
@@ -34,4 +36,4 @@ Three measurable quality requirements for AromaType, following ISO/IEC 25010.
 - **Threshold**: HTTP 401 with exact error body on every unauthenticated request
 - **Rationale**: Cart and order data is personal; unauthenticated reads are a privacy violation regardless of whether data exists for that user.
 - **Linked QRT**: [QRT-03](quality-requirement-tests.md#qrt-03--protected-routes-reject-unauthenticated-requests)
-- **Architecture decision**: [ADR-002 — Telegram-only Authentication](architecture/adr/0002-telegram-auth.md)
+- **Related ADR**: [ADR-002 — Telegram-only Authentication](architecture/adr/0002-telegram-auth.md), [ADR-004 — JWT for Web Marketplace Authentication](architecture/adr/0004-jwt-web-auth.md)

@@ -77,6 +77,56 @@ blank screen shown.
 
 ---
 
+### UAT-04: Checkout flow — cart to confirmation
+
+**User story:** US-20
+
+**Preconditions:**
+- Web shop open and user authenticated via Telegram Login Widget
+- At least one item in cart (can follow UAT-02)
+
+**Steps (customer executes):**
+1. Open the cart page
+2. Verify at least one item is present with correct name and price
+3. Tap "Proceed to checkout" (or equivalent button)
+4. Fill in phone number in the required format
+5. Submit the checkout form
+6. Verify a confirmation screen appears with order summary
+
+**Expected result:** Confirmation screen shows the order items and a "Thank you" or
+"Order received" message. No payment is processed (stub).
+
+**Pass criterion:** Confirmation screen shown with order details. No crash or blank screen.
+Phone field validates format before allowing submission.
+
+---
+
+### UAT-05: Favourites round-trip for authenticated user
+
+**User story:** US-17
+
+**Preconditions:**
+- Web shop open and user authenticated
+- At least one fragrance visible in catalogue
+
+**Steps (customer executes):**
+1. Open a fragrance detail page from the catalogue
+2. Tap the "Add to Favourites" button (heart icon or equivalent)
+3. Navigate to the Favourites page (via profile or navigation)
+4. Verify the fragrance appears in the favourites list
+5. Tap "Remove" on the favourite item
+6. Verify the favourites list is empty (or item removed)
+7. Log out and log back in; navigate to Favourites
+8. Verify the item is no longer in favourites
+
+**Expected result:** Favourite state persists across navigation within the session.
+Removal is immediate. State is consistent after re-login.
+
+**Pass criterion:** Item added in step 2 appears in step 4. Item removed in step 5 is
+absent in step 6 and step 8. No errors shown at any step.
+
+---
+
 ## Execution history
 
 ### Sprint 1 Review — 25 June 2026
@@ -93,3 +143,18 @@ blank screen shown.
 ### Follow-up PBIs
 
 Issues will be created in GitLab based on UAT failures and customer feedback received during this session. See `reports/week4/customer-review-summary.md` for the full list of action points.
+
+---
+
+### Sprint 2 Review — 1 July 2026
+
+| Scenario | Result | Notes |
+|----------|--------|-------|
+| UAT-01: TMA survey → recommendations → Buy → web shop | ✅ Pass | Seamless auth — no second login prompt |
+| UAT-02: Search → product page → add to cart | ✅ Pass | Single search bar; colour palette consistent |
+| UAT-03: Authenticate → cart → remove item → logout → cart empty | ✅ Pass | Cart cleared on logout; bug from Sprint 1 fixed |
+| UAT-04: Checkout flow — cart → checkout → confirmation | ✅ Pass | Phone format validated; confirmation screen shown |
+| UAT-05: Favourites add/view/remove round-trip | ✅ Pass | State consistent; persists across re-login |
+
+**Customer:** @pavorkmert (Mark)
+**Recording:** Pending upload to Yandex Disk.

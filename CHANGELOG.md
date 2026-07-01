@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [1.1.0] — 2026-07-01 (MVP v2)
+
+Customer feedback from Sprint 1 Review (UAT session with @pavorkmert) drove this release.
+
+### Fixed
+
+- Square fragrance images on recommendation and catalogue cards — images were stretching to
+  fill non-square containers; now use `object-cover` with a fixed aspect ratio (feedback #10)
+- Results screen padding — cards were flush against the viewport edges on mobile (regression)
+- Cart icon in the main navigation now opens the cart sheet directly without a full page
+  reload (feedback #5 — swap cart/favourites placement; cart is now primary nav item)
+
+### Added
+
+- Checkout page with phone number format input — implements the payment stub requested in
+  feedback #9; shows an order confirmation screen after submitting cart items (US-20)
+
+### Changed
+
+- Navigation order: cart moved to primary nav position; favourites accessible via profile
+  (feedback #5)
+
+---
+
 ## [1.0.0] — 2026-06-14
 
 ### Added — TMA

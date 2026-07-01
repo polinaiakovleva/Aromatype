@@ -1101,3 +1101,207 @@ tests still run but use deterministic test values.
 - All three QRTs must remain passing. Do not comment them out or skip them.
 - `docs/quality-requirements.md`, `docs/quality-requirement-tests.md`, and
   `docs/testing.md` are maintained project assets — update them if behaviour changes.
+
+---
+
+## Part 4 — Assignment 5: Architecture Documentation, ADRs, Development Process & MVP v2
+
+### Goals
+
+1. Deliver a dynamic view (sequence diagram) for the survey → recommendation flow.
+2. Add at least two more ADRs (total ≥ 3) and link them to quality requirements.
+3. Document the team's development process and git workflow in `docs/development-process.md`.
+4. Keep all Assignment 4 CI, testing, and QRT gates passing.
+5. Ship MVP v2: the next customer-facing increment with at least one customer-feedback improvement.
+6. Publish a hosted documentation site and link it from README.
+
+### What already exists (do not recreate)
+
+- `docs/architecture/README.md` — has Static View and Deployment View sections
+- `docs/architecture/static-view/component-diagram.puml` + `.svg`
+- `docs/architecture/deployment-view/deployment-diagram.puml` + `.svg`
+- `docs/architecture/adr/0002-telegram-auth.md`
+- `docs/architecture/dynamic-view/recommend-flow.puml` + `.svg` ✅ (created in Part 4 setup)
+- Dynamic View section in `docs/architecture/README.md` ✅ (created in Part 4 setup)
+
+### Critical constraints
+
+- Never hard-code credentials, IPs, or tokens.
+- Do not lower or skip any Assignment 4 QRT thresholds.
+- All new docs live under `docs/` and are maintained assets — not one-time evidence.
+
+---
+
+## Step 21 — Additional ADRs
+
+Create at least two more ADRs in `docs/architecture/adr/`.
+
+File naming: `NNNN-short-title.md` (e.g. `0003-llm-provider.md`, `0004-jwt-web-auth.md`).
+
+Each ADR must follow this template:
+
+```markdown
+# ADR-NNN — Title
+
+- **Status**: Accepted
+- **Date**: YYYY-MM-DD
+- **Addresses**: QR-XX
+
+## Context
+
+<Why this decision was needed. What problem or constraint drove it.>
+
+## Decision
+
+<What was decided. Be specific.>
+
+## Consequences
+
+**Positive:**
+- <benefit>
+
+**Negative / risks:**
+- <trade-off or risk>
+
+## Alternatives considered
+
+| Alternative | Why rejected |
+|---|---|
+| ... | ... |
+```
+
+Required ADRs to create (use these as minimum — add more if relevant):
+
+**ADR-003 — OpenRouter as LLM Provider**
+- Addresses: QR-01 (latency risk from external call), QR-02 (availability)
+- Context: Survey flow requires an LLM call; choice of provider affects latency, cost, and fallback options.
+- Decision: Use OpenRouter with `gpt-4o-mini`. No fallback provider yet — documented as known risk.
+- Consequences: LLM call is on the critical survey path; a provider outage blocks survey completion.
+
+**ADR-004 — JWT for Web Marketplace Authentication**
+- Addresses: QR-03 (security / confidentiality)
+- Context: Web frontend cannot use Telegram initData (no WebApp context); needs stateless auth.
+- Decision: Issue HS256 JWT (24h expiry) after Telegram Login Widget verification.
+- Consequences: Stateless — no session store needed. Risk: token theft; mitigated by HTTPS-only.
+
+After creating ADRs, update `docs/quality-requirements.md` to add a "Related ADR" link to each QR.
+Also add ADR links to the ADR table in `docs/architecture/README.md`.
+
+---
+
+## Step 22 — Development process documentation
+
+Create `docs/development-process.md`.
+
+Required sections:
+
+### 22.1 Git workflow
+
+Explain the branch strategy:
+- `main` is the protected default branch — direct pushes blocked, MR required
+- Feature branches: `feature/<short-name>` or descriptive names like `integrationTests`
+- Hotfix branches: `fix/<short-name>`
+- MR requires at least one review before merge
+
+Include a Mermaid gitGraph diagram:
+
+```markdown
+```mermaid
+gitGraph
+   commit id: "init"
+   branch feature/web-shop
+   checkout feature/web-shop
+   commit id: "web auth handler"
+   commit id: "order handler"
+   checkout main
+   merge feature/web-shop id: "Merge web-shop"
+   branch fix/null-scan
+   checkout fix/null-scan
+   commit id: "fix nullable columns"
+   checkout main
+   merge fix/null-scan id: "Merge fix"
+   branch integrationTests
+   checkout integrationTests
+   commit id: "add integration tests"
+   checkout main
+   merge integrationTests id: "Merge tests"
+` `` `
+```
+
+### 22.2 Issue-linked workflow
+
+- Every MR must reference a GitLab issue (`Closes #N` or `Related to #N`)
+- Reviewer must be a different team member from the implementer
+- Acceptance criteria verified before merge
+
+### 22.3 Configuration management
+
+- Secrets live in `.env` only — never committed
+- `.env.example` lists all required variables with descriptions
+- CI secrets injected via GitLab CI/CD variables, not written to files
+- `APP_HOST` (server IP) is in `.env` only — never in source
+
+### 22.4 Release process
+
+- SemVer tags prefixed with `v` (e.g. `v0.2.0`)
+- Tag points to a commit on `main`
+- `CHANGELOG.md` updated — move `[Unreleased]` entries to a dated section
+- GitLab release created with link to demo video and deployment instructions
+
+---
+
+## Step 23 — MVP v2 product changes
+
+MVP v2 must include at least one improvement from customer feedback on MVP v1.
+Implement whatever is in the Sprint 3 backlog. Examples of likely scope:
+
+- Order history page (`GET /api/web/orders` already exists — just needs frontend)
+- Better error states in the web shop (empty states, retry buttons)
+- Improved survey UX in TMA (progress bar, back navigation)
+- Any other accepted customer feedback PBI
+
+Rules:
+- Keep all existing routes working — do not break TMA or web shop.
+- Update `CHANGELOG.md` for every user-visible change.
+- Deploy to the server after merging to main.
+
+---
+
+## Step 24 — Week 5 report structure
+
+Create `reports/week5/` with these files:
+
+```
+reports/week5/
+  README.md                    ← canonical public report (index of all links)
+  sprint-review-summary.md     ← Sprint Review summary
+  sprint-review-transcript.md  ← if recording permitted
+  sprint-review-notes.md       ← if recording refused
+  retrospective.md
+  reflection.md
+  llm-report.md
+  images/                      ← screenshots (CI, milestone, release, etc.)
+```
+
+`reports/week5/README.md` must include all 42 items listed in the Assignment 5 report checklist.
+Key items: Sprint Goal, MVP v2 summary, customer feedback table, architecture summary,
+CI status, links to all docs, demo video, UAT results summary, contribution table,
+embedded screenshots.
+
+---
+
+## Step 25 — UAT scenarios
+
+Add at least two new UAT scenarios to `docs/user-acceptance-tests.md` covering
+MVP v2 functionality. Follow the existing scenario format with stable IDs
+(UAT-NN), steps, expected result, and link to the relevant PBI.
+
+---
+
+## Part 4 Rules
+
+- All Assignment 4 QRT thresholds (200 ms, health 200, 401 on unauth) remain enforced.
+- Architecture docs (`docs/architecture/`) are maintained assets — update when architecture changes.
+- ADRs are immutable once Accepted — create a new superseding ADR instead of editing.
+- `docs/development-process.md` must match actual team workflow, not an idealised description.
+- Never commit `.env`, private credentials, UAT recordings, or Sprint Review recordings to the repo.
