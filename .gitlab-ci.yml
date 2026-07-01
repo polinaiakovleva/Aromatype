@@ -3,6 +3,7 @@ image: harbor.pg.innopolis.university/docker-hub-cache/node:20-alpine
 stages:
   - build
   - test
+  - deploy
 
 cache:
   key: ${CI_COMMIT_REF_SLUG}
