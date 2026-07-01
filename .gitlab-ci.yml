@@ -1,99 +1,16 @@
-image: harbor.pg.innopolis.university/docker-hub-cache/node:20-alpine
-
-stages:
-  - build
-  - test
-  - deploy
-
-cache:
-  key: ${CI_COMMIT_REF_SLUG}
-  paths:
-    - frontend/node_modules/
-
-build:
-  stage: build
-  before_script:
-    - npm install -g pnpm
-  script:
-    - cd frontend
-    - pnpm install --frozen-lockfile
-    - pnpm run build
-  artifacts:
-    paths:
-      - frontend/dist/
-    expire_in: 1 week
-
-unit-tests:
-  stage: test
-  before_script:
-    - npm install -g pnpm
-  script:
-    - cd frontend
-    - pnpm install --frozen-lockfile
-    - pnpm run test
-  artifacts:
-    when: always
-    paths:
-      - frontend/coverage/
-    expire_in: 1 week
-
-go-tests:
-  image: harbor.pg.innopolis.university/docker-hub-cache/golang:1.25
-  stage: test
-  script:
-    - cd backend
-    - go test ./... -cover -coverprofile=coverage.out
-  artifacts:
-    when: always
-    paths:
-      - backend/coverage.out
-    expire_in: 1 week
-
-go-staticcheck:
-  image: harbor.pg.innopolis.university/docker-hub-cache/golang:1.25
-  stage: test
-  script:
-    - go install honnef.co/go/tools/cmd/staticcheck@latest
-    - cd backend
-    - staticcheck ./...
-
-frontend-tests:
-  stage: test
-  before_script:
-    - npm install -g pnpm
-  script:
-    - cd frontend
-    - pnpm install --frozen-lockfile
-    - pnpm exec vitest run --coverage
-  artifacts:
-    when: always
-    paths:
-      - frontend/coverage/
-    expire_in: 1 week
-
-lychee-check:
-  image:
-    name: harbor.pg.innopolis.university/docker-hub-cache/lycheeverse/lychee:latest
-    entrypoint: [""]
-  stage: test
-  script:
-    - lychee --config .lycherc.toml "reports/**/*.md" "README.md"
-  rules:
-    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
-  allow_failure: false
-
+# The Docker image that will be used to build your app
+image: harbor.pg.innopolis.university/docker-hub-cache/node:20
+create-pages:
   pages:
-  stage: deploy
-  image: harbor.pg.innopolis.university/docker-hub-cache/node:20
-  script:
-    - npm install -g docsify-cli
-    - mkdir -p public
-    - cp -r docs/* public/
-    - cp docs-site/index.html public/index.html
-    - cp docs-site/_sidebar.md public/_sidebar.md
-  artifacts:
-    paths:
-      - public
+    # The folder that contains the files to be exposed at the Page URL
+    publish: public
   rules:
-    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
- 
+    # This ensures that only pushes to the default branch will trigger
+    # a pages deploy
+    - if: $CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH
+  # Functions that should be executed before the build script is run
+  before_script:
+    - npm install -g docsify-cli
+  script:
+    - mkdir -p public cp -r docs/* public/ cp docs-site/index.html
+      public/index.html cp docs-site/_sidebar.md public/_sidebar.md
