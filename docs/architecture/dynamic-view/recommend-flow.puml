@@ -1,0 +1,52 @@
+@startuml recommend-flow
+title Survey & Recommendation Flow
+
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+skinparam ParticipantPadding 20
+skinparam BoxPadding 10
+
+actor       "User"            as User
+participant "TMA Frontend"    as TMA
+participant "Go Backend"      as BE
+participant "OpenRouter LLM"  as LLM
+database    "PostgreSQL"      as DB
+
+== Survey Submission ==
+
+User -> TMA : Completes all survey steps\n(gender, accords, occasions, budget)
+TMA -> BE   : POST /api/v1/survey\n{ answers: {...} }\nX-Telegram-Init-Data: <initData>
+
+== Backend: Auth & Candidate Fetch ==
+
+BE -> BE : Verify HMAC-SHA256\nof initData (TelegramAuth middleware)
+BE -> DB : SELECT id, name, brand, accords, gender, price\nFROM perfumes
+
+DB --> BE : []Perfume (full catalogue)
+
+BE -> BE : filterCandidates(answers)\n— filter by gender\n— filter by accord family\n— fallback to gender-only if < 15 matches
+
+== LLM: Scent Profile Generation ==
+
+BE -> LLM : POST /chat/completions\n{ model: "gpt-4o-mini",\n  messages: [ system_prompt,\n  survey_answers,\n  candidate_accords ] }
+
+note right of LLM
+  External dependency.
+  Network timeout = risk.
+  No fallback provider yet.
+end note
+
+LLM --> BE : { scent_profile: "...",\n  preferred_accords: [...],\n  intensity: "..." }
+
+== Backend: Matching & Response ==
+
+BE -> BE : Recommend(profile, candidates)\n— score each candidate by\n  accord overlap with profile\n— return top-N perfumes + reasons
+
+BE --> TMA : 200 OK\n{ profile: "...",\n  recommendations: [\n    { perfume: {...}, reason: "..." }\n  ] }
+
+== TMA: Display ==
+
+TMA -> TMA : Navigate to /results
+TMA --> User : Show recommendation cards\n(perfume name, brand, notes,\naccords, reason, "Buy" button)
+
+@enduml

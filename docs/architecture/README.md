@@ -68,6 +68,48 @@ The main coupling risk is the shared frontend bundle: TMA and Web Shop share `sr
 
 ---
 
+## Dynamic View — Sequence Diagrams
+
+### Diagram — Survey & Recommendation Flow
+
+Source: [`dynamic-view/recommend-flow.puml`](dynamic-view/recommend-flow.puml)
+
+![Recommend Flow](dynamic-view/recommend-flow.svg)
+
+> To regenerate the SVG from the PlantUML source: `plantuml -tsvg docs/architecture/dynamic-view/recommend-flow.puml`
+
+### What the diagram shows
+
+The diagram traces the end-to-end flow of a user completing the perfume survey in the Telegram Mini App and receiving AI-generated recommendations. It covers seven distinct phases:
+
+1. **Survey submission** — the user completes all survey steps (gender, accord preferences, occasions, budget) and the TMA posts the answers to `POST /api/v1/survey` with a Telegram initData header.
+2. **Authentication** — the Go Backend middleware verifies the HMAC-SHA256 signature of initData before any handler code runs.
+3. **Candidate fetch** — the backend queries PostgreSQL for the full perfume catalogue.
+4. **Candidate filtering** — `filterCandidates()` narrows the catalogue by gender and accord family; falls back to gender-only filtering if fewer than 15 family matches are found.
+5. **LLM call** — the backend sends the survey answers and candidate accords to OpenRouter (`gpt-4o-mini`) and receives a structured scent profile.
+6. **Matching** — `Recommend()` scores each candidate by accord overlap with the profile and selects the top-N perfumes with per-perfume reasons.
+7. **Display** — the TMA navigates to `/results` and renders recommendation cards.
+
+### Why this scenario matters
+
+This is the core value of AromaType. Every other feature — the catalogue, the cart, the web shop — is peripheral. The survey-to-recommendation flow is what differentiates the product from a generic perfume shop: it uses AI to personalise fragrance selection based on individual taste signals. If this flow is broken or slow, the product has no value proposition.
+
+### Architectural decisions and integration boundaries this diagram helps reason about
+
+**LLM as an external dependency (risk).**
+The call to OpenRouter is the only synchronous external HTTP call in the critical user path. If OpenRouter is slow or unavailable, the entire survey response is blocked. This is a latency and availability risk that is currently unmitigated (no fallback provider, no cached profile). The diagram makes this boundary explicit: everything left of the LLM participant is under our control; everything at the LLM participant and beyond is not.
+
+**QR-01 (latency p95 ≤ 200 ms) is NOT covered by this flow.**
+The 200 ms threshold applies to catalogue and cart endpoints, not to the survey endpoint — the LLM call alone typically takes 1–3 s. This distinction is intentional and documented in `docs/quality-requirements.md`.
+
+**Authentication enforcement at the transport layer.**
+The diagram shows auth verification happening inside the Go Backend before the DB query — this is the middleware pattern described in the static view. The LLM never receives user identity; it only receives survey answers and accord lists, which limits data exposure to the external service.
+
+**PostgreSQL as the single source of truth for perfume data.**
+Candidate filtering and final matching both operate on the in-memory slice returned by the DB query. There is no second DB call after the LLM responds — the scored results come from the same slice. This keeps the matching step fast and avoids a race condition between the catalogue state at LLM-call time and match time.
+
+---
+
 ## Deployment View
 
 ### Diagram
@@ -113,3 +155,5 @@ AromaType runs as three Docker containers on a single **University VM** (`10.93.
 | ID | Title | Status |
 |---|---|---|
 | [ADR-002](adr/0002-telegram-auth.md) | Telegram-only Authentication for the Web Marketplace | Accepted |
+| [ADR-003](adr/0003-llm-provider.md) | OpenRouter as LLM Provider | Accepted |
+| [ADR-004](adr/0004-jwt-web-auth.md) | JWT for Web Marketplace Authentication | Accepted |
