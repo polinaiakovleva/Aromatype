@@ -1,12 +1,33 @@
 import { request, webRequest } from './client'
-import type { AromaTypeResponse, AromaTypeResult, AromaTypeKind } from '../types/api'
+import type { AromaTypeResponse, AromaTypeResult, AromaTypeKind, Recommendation } from '../types/api'
+
+// Raw shape returned by GET /api/v1/aroma-type and GET /api/web/aroma-type.
+// Backend uses snake_case "aroma_type"; the TypeScript interface uses "type".
+interface RawAromaTypeResponse {
+  has_result: boolean
+  aroma_type?: string
+  explanation?: string
+  families?: string[]
+  recommendations?: Recommendation[]
+}
+
+function mapAromaTypeResponse(raw: RawAromaTypeResponse): AromaTypeResponse {
+  return {
+    has_result: raw.has_result,
+    type: raw.aroma_type as AromaTypeKind | undefined,
+    explanation: raw.explanation,
+    families: raw.families,
+    recommendations: raw.recommendations,
+  }
+}
 
 /**
  * GET /api/v1/aroma-type — TMA context (initData auth).
  */
 export async function getAromaType(): Promise<AromaTypeResponse> {
   try {
-    return await request<AromaTypeResponse>('/aroma-type')
+    const raw = await request<RawAromaTypeResponse>('/aroma-type')
+    return mapAromaTypeResponse(raw)
   } catch {
     return { has_result: false }
   }
@@ -18,7 +39,8 @@ export async function getAromaType(): Promise<AromaTypeResponse> {
  */
 export async function getWebAromaType(): Promise<AromaTypeResponse> {
   try {
-    return await webRequest<AromaTypeResponse>('/aroma-type')
+    const raw = await webRequest<RawAromaTypeResponse>('/aroma-type')
+    return mapAromaTypeResponse(raw)
   } catch {
     return { has_result: false }
   }
