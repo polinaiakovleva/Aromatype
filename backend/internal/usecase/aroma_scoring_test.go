@@ -101,6 +101,21 @@ func TestScoreSurvey(t *testing.T) {
 			wantType:   TypeReactor,
 			wantScores: AromaScores{},
 		},
+		{
+			name: "reactor override — wins despite amplifier dominating on points",
+			answers: map[string]string{
+				"skin_feel":           "oily",          // Amp+3
+				"temperature":         "warm",          // Amp+2
+				"fragrance_longevity": "strong_all_day", // Amp+2
+				"skin_reaction":       "yes_reacts",    // Reactor+5 + unconditional override
+				"hair_color":          "dark",          // Amp+1
+				"body_type":           "heavier",       // Amp+2
+				"sweating":            "yes_easily",    // Amp+2
+			},
+			// Amplifier=12, Reactor=5 on raw points — but override forces Reactor
+			wantType:   TypeReactor,
+			wantScores: AromaScores{Amplifier: 12, Reactor: 5},
+		},
 	}
 
 	for _, tt := range tests {

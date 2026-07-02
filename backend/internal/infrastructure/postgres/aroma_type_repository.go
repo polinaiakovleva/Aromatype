@@ -2,9 +2,11 @@ package postgres
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"aromatype/internal/domain"
@@ -16,6 +18,26 @@ type AromaTypeRepository struct {
 
 func NewAromaTypeRepository(pool *pgxpool.Pool) *AromaTypeRepository {
 	return &AromaTypeRepository{pool: pool}
+}
+
+// GetAromaType returns the stored aroma type result for a user.
+// Returns (zero, false, nil) when the user exists but has no completed survey,
+// or when the user does not exist yet.
+func (r *AromaTypeRepository) GetAromaType(ctx context.Context, telegramID int64) (domain.AromaTypeResult, bool, error) {
+	var res domain.AromaTypeResult
+	err := r.pool.QueryRow(ctx, `
+		SELECT aroma_type, aroma_type_explanation, aroma_type_families, aroma_survey_completed_at
+		FROM users
+		WHERE telegram_id = $1 AND aroma_type IS NOT NULL`,
+		telegramID,
+	).Scan(&res.AromaType, &res.Explanation, &res.Families, &res.CompletedAt)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return domain.AromaTypeResult{}, false, nil
+		}
+		return domain.AromaTypeResult{}, false, fmt.Errorf("GetAromaType: %w", err)
+	}
+	return res, true, nil
 }
 
 // SaveAromaType upserts the user row and writes aroma type profile fields.

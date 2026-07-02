@@ -1,9 +1,11 @@
 import { TMAApp } from './tma/App'
 import { WebApp } from './web/App'
 
-// If URL contains tg_init_data — we navigated from TMA to the web shop
-// Show WebApp even though Telegram WebApp object is still present
-const isShopMode = new URLSearchParams(window.location.search).has('tg_init_data')
+// Show WebApp (shop) when:
+//   ?tg_init_data=...  — user navigated from within TMA (passes initData in URL)
+//   ?mode=shop         — bot "Go to shop" WebApp button opened this URL directly
+const params = new URLSearchParams(window.location.search)
+const isShopMode = params.has('tg_init_data') || params.get('mode') === 'shop'
 const isTMA = Boolean(window.Telegram?.WebApp?.initData) && !isShopMode
 
 export default function App() {

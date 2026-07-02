@@ -60,6 +60,17 @@ func main() {
 		WebOrigin: cfg.WebOrigin,
 	}
 
+	if cfg.TelegramBotToken != "" && cfg.TMABaseURL != "" {
+		bot, botErr := telegram.NewBot(cfg.TelegramBotToken, cfg.TMABaseURL)
+		if botErr != nil {
+			log.Printf("WARNING: Telegram bot не запущен: %v", botErr)
+		} else {
+			go bot.Start()
+		}
+	} else {
+		log.Println("WARNING: TELEGRAM_BOT_TOKEN или TMA_BASE_URL не заданы — бот не запущен")
+	}
+
 	r := transport.NewRouter(handlers)
 	srv := &http.Server{
 		Addr:         ":" + cfg.Port,

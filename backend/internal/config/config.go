@@ -21,8 +21,9 @@ type Config struct {
 	// Админ-доступ
 	AdminSecret string
 
-	JWTSecret string
-	WebOrigin string
+	JWTSecret  string
+	WebOrigin  string
+	TMABaseURL string // Mini App base URL; defaults to WebOrigin if unset
 }
 
 func Load() *Config {
@@ -36,6 +37,7 @@ func Load() *Config {
 		AdminSecret:      os.Getenv("ADMIN_SECRET"),
 		JWTSecret:        os.Getenv("JWT_SECRET"),
 		WebOrigin:        os.Getenv("WEB_ORIGIN"),
+		TMABaseURL:       getenv("TMA_BASE_URL", os.Getenv("WEB_ORIGIN")),
 	}
 	if cfg.JWTSecret == "" {
 		log.Fatal("JWT_SECRET не задан")

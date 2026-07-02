@@ -59,4 +59,7 @@ type AromaExplainer interface {
 // UserRepository persists user-level data (aroma type profile, etc.).
 type UserRepository interface {
 	SaveAromaType(ctx context.Context, telegramID int64, result domain.AromaTypeResult) error
+	// GetAromaType returns (result, true, nil) if the user has a stored result,
+	// or (zero, false, nil) if the user has never completed the survey.
+	GetAromaType(ctx context.Context, telegramID int64) (domain.AromaTypeResult, bool, error)
 }

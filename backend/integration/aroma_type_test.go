@@ -18,10 +18,12 @@ var amplifierAnswers = map[string]string{
 	"sweating":            "yes_easily",
 }
 
-// TestAromaTypeAnalyze_Valid — happy path via JWT auth (web route).
-func TestAromaTypeAnalyze_Valid(t *testing.T) {
+// --- POST /api/web/aroma-type/survey ---
+
+// TestAromaTypeSurvey_Valid — happy path: POST survey, verify response shape.
+func TestAromaTypeSurvey_Valid(t *testing.T) {
 	token := validJWT(77001)
-	resp := postJSON(t, "/api/web/aroma-type/analyze", token, amplifierAnswers)
+	resp := postJSON(t, "/api/web/aroma-type/survey", token, amplifierAnswers)
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
@@ -37,8 +39,8 @@ func TestAromaTypeAnalyze_Valid(t *testing.T) {
 	if out["aroma_type"] != "amplifier" {
 		t.Errorf("aroma_type=%q, want amplifier", out["aroma_type"])
 	}
-	if _, ok := out["explanation"].(string); !ok {
-		t.Error("explanation missing or not string")
+	if exp, ok := out["explanation"].(string); !ok || exp == "" {
+		t.Error("explanation missing or empty")
 	}
 	families, ok := out["families"].([]any)
 	if !ok || len(families) != 3 {
@@ -46,16 +48,16 @@ func TestAromaTypeAnalyze_Valid(t *testing.T) {
 	}
 	scores, ok := out["scores"].(map[string]any)
 	if !ok {
-		t.Fatal("scores missing")
+		t.Fatal("scores field missing")
 	}
 	if scores["amplifier"] == nil {
 		t.Error("scores.amplifier missing")
 	}
 }
 
-// TestAromaTypeAnalyze_NoAuth — protected route rejects unauthenticated requests.
-func TestAromaTypeAnalyze_NoAuth(t *testing.T) {
-	resp := postJSON(t, "/api/web/aroma-type/analyze", "", amplifierAnswers)
+// TestAromaTypeSurvey_NoAuth — 401 without token.
+func TestAromaTypeSurvey_NoAuth(t *testing.T) {
+	resp := postJSON(t, "/api/web/aroma-type/survey", "", amplifierAnswers)
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusUnauthorized {
@@ -63,9 +65,9 @@ func TestAromaTypeAnalyze_NoAuth(t *testing.T) {
 	}
 }
 
-// TestAromaTypeAnalyze_InvalidToken — garbage JWT → 401.
-func TestAromaTypeAnalyze_InvalidToken(t *testing.T) {
-	resp := postJSON(t, "/api/web/aroma-type/analyze", "garbage.token.here", amplifierAnswers)
+// TestAromaTypeSurvey_InvalidToken — 401 with garbage token.
+func TestAromaTypeSurvey_InvalidToken(t *testing.T) {
+	resp := postJSON(t, "/api/web/aroma-type/survey", "garbage.token.here", amplifierAnswers)
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusUnauthorized {
@@ -73,10 +75,10 @@ func TestAromaTypeAnalyze_InvalidToken(t *testing.T) {
 	}
 }
 
-// TestAromaTypeAnalyze_EmptyBody — malformed body → 400.
-func TestAromaTypeAnalyze_EmptyBody(t *testing.T) {
+// TestAromaTypeSurvey_BadBody — 400 on malformed body.
+func TestAromaTypeSurvey_BadBody(t *testing.T) {
 	token := validJWT(77002)
-	resp := postJSON(t, "/api/web/aroma-type/analyze", token, "not-a-map")
+	resp := postJSON(t, "/api/web/aroma-type/survey", token, "not-a-map")
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusBadRequest {
@@ -84,12 +86,12 @@ func TestAromaTypeAnalyze_EmptyBody(t *testing.T) {
 	}
 }
 
-// TestAromaTypeAnalyze_SavedToDB — result is persisted: aroma_type field in DB matches response.
-func TestAromaTypeAnalyze_SavedToDB(t *testing.T) {
+// TestAromaTypeSurvey_SavedToDB — result is persisted: aroma_type in DB matches response.
+func TestAromaTypeSurvey_SavedToDB(t *testing.T) {
 	const tgID int64 = 77003
 	token := validJWT(tgID)
 
-	resp := postJSON(t, "/api/web/aroma-type/analyze", token, amplifierAnswers)
+	resp := postJSON(t, "/api/web/aroma-type/survey", token, amplifierAnswers)
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
@@ -104,7 +106,6 @@ func TestAromaTypeAnalyze_SavedToDB(t *testing.T) {
 		t.Fatalf("decode: %v", err)
 	}
 
-	// Read back from DB
 	var dbType string
 	err := testPool.QueryRow(context.Background(),
 		`SELECT aroma_type FROM users WHERE telegram_id = $1`, tgID,
@@ -117,15 +118,18 @@ func TestAromaTypeAnalyze_SavedToDB(t *testing.T) {
 	}
 }
 
-// TestAromaTypeAnalyze_Fallback — verifies the fallback path when LLM fails.
-// Creates a local server with a failing explainer to confirm the endpoint still
-// returns 200 with a non-empty explanation.
-func TestAromaTypeAnalyze_Fallback(t *testing.T) {
-	localSrv := startAromaTestServer(t, &failingExplainer{})
-	defer localSrv.Close()
+// --- GET /api/web/aroma-type ---
 
-	token := validJWT(77004)
-	resp := postJSONTo(t, localSrv.URL+"/api/web/aroma-type/analyze", token, amplifierAnswers)
+// TestAromaTypeGet_BeforeSurvey — has_result=false when user has not taken the survey.
+func TestAromaTypeGet_BeforeSurvey(t *testing.T) {
+	const tgID int64 = 77010
+	token := validJWT(tgID)
+
+	// Ensure no prior result for this user.
+	_, _ = testPool.Exec(context.Background(),
+		`UPDATE users SET aroma_type = NULL WHERE telegram_id = $1`, tgID)
+
+	resp := getJSON(t, "/api/web/aroma-type", token)
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
@@ -137,7 +141,83 @@ func TestAromaTypeAnalyze_Fallback(t *testing.T) {
 	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
-	if out["explanation"] == "" || out["explanation"] == nil {
+	if out["has_result"] != false {
+		t.Errorf("has_result=%v, want false", out["has_result"])
+	}
+}
+
+// TestAromaTypeGet_AfterSurvey — has_result=true with data after completing survey.
+func TestAromaTypeGet_AfterSurvey(t *testing.T) {
+	const tgID int64 = 77011
+	token := validJWT(tgID)
+
+	// POST the survey first.
+	postResp := postJSON(t, "/api/web/aroma-type/survey", token, amplifierAnswers)
+	postResp.Body.Close()
+	if postResp.StatusCode != http.StatusOK {
+		t.Fatalf("survey POST status=%d", postResp.StatusCode)
+	}
+
+	// GET the result.
+	resp := getJSON(t, "/api/web/aroma-type", token)
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(resp.Body)
+		t.Fatalf("GET status=%d body=%s", resp.StatusCode, body)
+	}
+
+	var out map[string]any
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if out["has_result"] != true {
+		t.Errorf("has_result=%v, want true", out["has_result"])
+	}
+	if out["aroma_type"] != "amplifier" {
+		t.Errorf("aroma_type=%q, want amplifier", out["aroma_type"])
+	}
+	if exp, ok := out["explanation"].(string); !ok || exp == "" {
+		t.Error("explanation missing or empty after survey")
+	}
+	families, ok := out["families"].([]any)
+	if !ok || len(families) != 3 {
+		t.Errorf("families=%v, want array of 3", out["families"])
+	}
+}
+
+// TestAromaTypeGet_NoAuth — 401 without token.
+func TestAromaTypeGet_NoAuth(t *testing.T) {
+	resp := getJSON(t, "/api/web/aroma-type", "")
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusUnauthorized {
+		t.Errorf("status=%d, want 401", resp.StatusCode)
+	}
+}
+
+// --- Fallback ---
+
+// TestAromaTypeSurvey_Fallback — still returns 200 with non-empty explanation when LLM fails.
+func TestAromaTypeSurvey_Fallback(t *testing.T) {
+	localSrv := startAromaTestServer(t, &failingExplainer{})
+	defer localSrv.Close()
+
+	token := validJWT(77004)
+	resp := postJSONTo(t, localSrv.URL+"/api/web/aroma-type/survey", token, amplifierAnswers)
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(resp.Body)
+		t.Fatalf("status=%d body=%s", resp.StatusCode, body)
+	}
+
+	var out map[string]any
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	exp, _ := out["explanation"].(string)
+	if exp == "" {
 		t.Error("expected non-empty fallback explanation")
 	}
 }

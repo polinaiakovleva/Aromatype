@@ -110,9 +110,9 @@ func topFactors(answers map[string]string, winner AromaType) []string {
 
 	sort.Slice(matched, func(i, j int) bool { return matched[i].score > matched[j].score })
 
-	out := make([]string, 0, 2)
+	out := make([]string, 0, 3)
 	for i, f := range matched {
-		if i >= 2 {
+		if i >= 3 {
 			break
 		}
 		out = append(out, f.label)
@@ -140,6 +140,12 @@ var fallbackExplanations = map[AromaType]domain.AromaExplanation{
 		Explanation: "Your skin reacts distinctly to fragrances, so selecting hypoallergenic and skin-friendly compositions is key. Gentle, clean scents suit you best.",
 		Families:    []string{"aquatic", "citrus", "floral"},
 	},
+}
+
+// GetResult returns the stored aroma type result for the user.
+// Returns (result, true, nil) if found, (zero, false, nil) if user has no result yet.
+func (s *AromaTypeService) GetResult(ctx context.Context, telegramID int64) (domain.AromaTypeResult, bool, error) {
+	return s.users.GetAromaType(ctx, telegramID)
 }
 
 func fallbackExplanation(t AromaType) domain.AromaExplanation {

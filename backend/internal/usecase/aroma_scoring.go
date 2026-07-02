@@ -20,6 +20,9 @@ const (
 // Keys: skin_feel, temperature, fragrance_longevity, skin_reaction,
 //
 //	hair_color, body_type, sweating
+//
+// skin_reaction="yes_reacts" is an unconditional override: Reactor wins regardless
+// of all other scores. All axes are still calculated for informational display.
 func ScoreSurvey(answers map[string]string) (AromaType, AromaScores) {
 	var s AromaScores
 
@@ -75,6 +78,10 @@ func ScoreSurvey(answers map[string]string) (AromaType, AromaScores) {
 		s.Amplifier += 2
 	}
 
+	// Unconditional override: skin sensitivity always results in Reactor type.
+	if answers["skin_reaction"] == "yes_reacts" {
+		return TypeReactor, s
+	}
 	return dominant(s), s
 }
 
