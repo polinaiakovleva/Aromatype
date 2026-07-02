@@ -12,7 +12,7 @@ Three measurable quality requirements for AromaType, following ISO/IEC 25010.
 - **Threshold**: p95 ≤ 200 ms
 - **Rationale**: Telegram Mini App users abandon interactions that feel slow; 200 ms is the threshold below which latency is imperceptible.
 - **Linked QRT**: [QRT-01](quality-requirement-tests.md#qrt-01--api-response-time-p95--200-ms)
-- **Related ADR**: [ADR-003 — OpenRouter as LLM Provider](architecture/adr/0003-llm-provider.md) — documents why the survey endpoint is excluded from this threshold
+- **Related ADR**: [ADR-001 — Go + Gin as the Backend Framework](architecture/adr/0001-go-backend.md) — documents why the backend stack was chosen to keep latency low; [ADR-003 — OpenRouter as LLM Provider](architecture/adr/0003-llm-provider.md) — documents why the survey endpoint is excluded from this threshold
 
 ---
 

@@ -152,8 +152,31 @@ AromaType runs as three Docker containers on a single **University VM** (`10.93.
 
 ## Architecture Decision Records
 
+The four ADRs below correspond directly to structural choices visible in the
+views above, and each one is anchored to at least one quality requirement in
+[`docs/quality-requirements.md`](../quality-requirements.md):
+
+- **ADR-001** explains the choice of the Go + Gin backend itself — the
+  foundation the Transport/Usecase/Infrastructure layering in the Static View
+  is built on, and the main lever behind **QR-01** (p95 latency).
+- **ADR-002** and **ADR-004** together explain the authentication boundary
+  drawn in the Static View (`TelegramAuth` vs. `RequireWebAuth` middleware) and
+  exercised in the Dynamic View's auth step — both support **QR-03**
+  (unauthenticated requests must return exactly `401`).
+- **ADR-003** explains the one external, synchronous dependency called out as a
+  risk in the Dynamic View (the OpenRouter LLM call on the survey path), and
+  documents why that endpoint is exempt from the **QR-01** latency threshold
+  while **QR-02** (health/availability) still covers the backend+DB path
+  independently of it.
+
+In short: the Static View shows *what* the layers and boundaries are, the
+Dynamic and Deployment Views show *how* they behave at request- and
+runtime-level, and the ADRs record *why* those specific boundaries were chosen
+over the alternatives the team considered.
+
 | ID | Title | Status |
 |---|---|---|
+| [ADR-001](adr/0001-go-backend.md) | Go + Gin as the Backend Framework | Accepted |
 | [ADR-002](adr/0002-telegram-auth.md) | Telegram-only Authentication for the Web Marketplace | Accepted |
 | [ADR-003](adr/0003-llm-provider.md) | OpenRouter as LLM Provider | Accepted |
 | [ADR-004](adr/0004-jwt-web-auth.md) | JWT for Web Marketplace Authentication | Accepted |
