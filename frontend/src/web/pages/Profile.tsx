@@ -163,6 +163,7 @@ export function Profile() {
                       type: aromaType.type,
                       explanation: aromaType.explanation ?? '',
                       families: aromaType.families ?? [],
+                      recommendations: aromaType.recommendations ?? [],
                     },
                   },
                 })
@@ -174,6 +175,18 @@ export function Profile() {
                 </svg>
               </span>
               <span className="profile-menu-item__label">Подробнее</span>
+              <svg className="profile-menu-item__arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="9 18 15 12 9 6" /></svg>
+            </button>
+            <button
+              className="profile-menu-item"
+              onClick={() => navigate('/aroma-type-survey')}
+            >
+              <span className="profile-menu-item__icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+                </svg>
+              </span>
+              <span className="profile-menu-item__label">Пройти заново</span>
               <svg className="profile-menu-item__arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="9 18 15 12 9 6" /></svg>
             </button>
           </>

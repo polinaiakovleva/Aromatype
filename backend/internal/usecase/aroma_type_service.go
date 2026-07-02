@@ -12,10 +12,11 @@ import (
 type AromaTypeService struct {
 	explainer AromaExplainer
 	users     UserRepository
+	perfumes  PerfumeRepository
 }
 
-func NewAromaTypeService(explainer AromaExplainer, users UserRepository) *AromaTypeService {
-	return &AromaTypeService{explainer: explainer, users: users}
+func NewAromaTypeService(explainer AromaExplainer, users UserRepository, perfumes PerfumeRepository) *AromaTypeService {
+	return &AromaTypeService{explainer: explainer, users: users, perfumes: perfumes}
 }
 
 // ClassifyAromaType runs deterministic scoring — no LLM.
@@ -25,7 +26,8 @@ func (s *AromaTypeService) ClassifyAromaType(answers map[string]string) (AromaTy
 
 // Analyze classifies the aroma type, generates an LLM explanation, saves to DB.
 // LLM failure → 1 retry → fallback explanation (no error returned to caller).
-func (s *AromaTypeService) Analyze(ctx context.Context, telegramID int64, answers map[string]string) (AromaType, domain.AromaExplanation, error) {
+// Returns the classified type, explanation, and up to 5 matching catalogue perfumes.
+func (s *AromaTypeService) Analyze(ctx context.Context, telegramID int64, answers map[string]string) (AromaType, domain.AromaExplanation, []domain.Perfume, error) {
 	aromaType, _ := ScoreSurvey(answers)
 	factors := topFactors(answers, aromaType)
 
@@ -46,7 +48,21 @@ func (s *AromaTypeService) Analyze(ctx context.Context, telegramID int64, answer
 		}
 	}
 
-	return aromaType, explanation, nil
+	recs := s.recommendByFamilies(ctx, explanation.Families)
+	return aromaType, explanation, recs, nil
+}
+
+// recommendByFamilies fetches all perfumes and returns up to 5 matching given families.
+func (s *AromaTypeService) recommendByFamilies(ctx context.Context, families []string) []domain.Perfume {
+	if s.perfumes == nil {
+		return nil
+	}
+	all, err := s.perfumes.GetAll(ctx)
+	if err != nil {
+		log.Printf("recommendByFamilies GetAll: %v", err)
+		return nil
+	}
+	return MatchPerfumesByFamilies(all, families, 5)
 }
 
 func (s *AromaTypeService) explainWithRetry(ctx context.Context, aromaType AromaType, factors []string) (domain.AromaExplanation, error) {
@@ -142,10 +158,18 @@ var fallbackExplanations = map[AromaType]domain.AromaExplanation{
 	},
 }
 
-// GetResult returns the stored aroma type result for the user.
-// Returns (result, true, nil) if found, (zero, false, nil) if user has no result yet.
-func (s *AromaTypeService) GetResult(ctx context.Context, telegramID int64) (domain.AromaTypeResult, bool, error) {
-	return s.users.GetAromaType(ctx, telegramID)
+// GetResult returns the stored aroma type result and matching catalogue perfumes.
+// Returns (result, recs, true, nil) if found, (zero, nil, false, nil) if user has no result yet.
+func (s *AromaTypeService) GetResult(ctx context.Context, telegramID int64) (domain.AromaTypeResult, []domain.Perfume, bool, error) {
+	result, found, err := s.users.GetAromaType(ctx, telegramID)
+	if err != nil || !found {
+		return result, nil, found, err
+	}
+
+	var families []string
+	_ = json.Unmarshal(result.Families, &families)
+	recs := s.recommendByFamilies(ctx, families)
+	return result, recs, true, nil
 }
 
 func fallbackExplanation(t AromaType) domain.AromaExplanation {

@@ -11,5 +11,6 @@ export async function mockAromaTypeSurvey(
       'Лёгкие и деликатные парфюмы на тебе раскрываются наиболее гармонично — ' +
       'без лишней интенсивности, но с долгим запоминающимся шлейфом.',
     families: ['floral', 'musky', 'aquatic'],
+    recommendations: [],
   }
 }

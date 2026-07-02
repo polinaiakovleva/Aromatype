@@ -1,5 +1,6 @@
 import { useNavigate, useLocation } from 'react-router-dom'
 import type { AromaTypeResult } from '../types/api'
+import PerfumeCard from '../components/PerfumeCard'
 
 export const TYPE_LABELS: Record<string, string> = {
   amplifier:   'Усилитель',
@@ -72,9 +73,23 @@ export default function AromaTypeResultPage() {
     )
   }
 
+  const { result } = state
+  const recs = result.recommendations ?? []
+
   return (
     <div className="screen results">
-      <AromaTypeContent result={state.result} />
+      <AromaTypeContent result={result} />
+
+      {recs.length > 0 && (
+        <>
+          <p className="eyebrow eyebrow-spaced">Подобранные ароматы</p>
+          <div className="cards">
+            {recs.map(item => (
+              <PerfumeCard key={item.perfume.id} recommendation={item} />
+            ))}
+          </div>
+        </>
+      )}
 
       <button
         className="btn-buy"

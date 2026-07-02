@@ -116,7 +116,7 @@ func startTestServer(p *pgxpool.Pool) *httptest.Server {
 	cartService := usecase.NewCartService(cartRepo)
 	favoriteService := usecase.NewFavoriteService(favoriteRepo)
 	orderService := usecase.NewOrderService(orderRepo, payment.NewStubProvider())
-	aromaTypeService := usecase.NewAromaTypeService(&stubAromaExplainer{}, aromaUserRepo)
+	aromaTypeService := usecase.NewAromaTypeService(&stubAromaExplainer{}, aromaUserRepo, perfumeRepo)
 
 	handlers := transport.Handlers{
 		Perfume:        transport.NewPerfumeHandler(catalogService),

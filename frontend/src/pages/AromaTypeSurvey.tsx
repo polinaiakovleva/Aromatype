@@ -4,7 +4,7 @@ import { AROMA_TYPE_STEPS } from '../constants/aroma-type-survey'
 import { useBackButton } from '../hooks/useTelegram'
 import ProgressBar from '../components/ProgressBar'
 import SurveyCard from '../components/SurveyCard'
-import { mockAromaTypeSurvey } from '../api/mocks/aromaType'
+import { postAromaTypeSurvey } from '../api/aromaType'
 
 export default function AromaTypeSurvey() {
   const navigate = useNavigate()
@@ -30,7 +30,7 @@ export default function AromaTypeSurvey() {
     } else {
       setLoading(true)
       try {
-        const result = await mockAromaTypeSurvey(newAnswers)
+        const result = await postAromaTypeSurvey(newAnswers)
         navigate('/aroma-type-result', { state: { result } })
       } catch {
         navigate('/')

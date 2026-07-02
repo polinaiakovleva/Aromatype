@@ -1,10 +1,14 @@
 package telegram
 
 import (
+	_ "embed"
 	"log"
 
 	tgbotapi "github.com/OvyFlash/telegram-bot-api"
 )
+
+//go:embed logo.png
+var logoBytes []byte
 
 // Bot handles Telegram bot updates via long polling.
 type Bot struct {
@@ -59,10 +63,14 @@ func (b *Bot) handleStart(chatID int64) {
 		),
 	)
 
-	msg := tgbotapi.NewMessage(chatID, welcomeText)
-	msg.ReplyMarkup = keyboard
+	photo := tgbotapi.NewPhoto(chatID, tgbotapi.FileBytes{
+		Name:  "logo.png",
+		Bytes: logoBytes,
+	})
+	photo.Caption = welcomeText
+	photo.ReplyMarkup = keyboard
 
-	if _, err := b.api.Send(msg); err != nil {
-		log.Printf("Bot: /start reply to %d failed: %v", chatID, err)
+	if _, err := b.api.Send(photo); err != nil {
+		log.Printf("Bot: /start photo to %d failed: %v", chatID, err)
 	}
 }

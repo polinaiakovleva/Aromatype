@@ -93,6 +93,7 @@ export interface AromaTypeResult {
   type: AromaTypeKind
   explanation: string
   families: string[]
+  recommendations?: Recommendation[]
 }
 
 /** Shape of GET /api/v1/aroma-type response. */
@@ -101,6 +102,7 @@ export interface AromaTypeResponse {
   type?: AromaTypeKind
   explanation?: string
   families?: string[]
+  recommendations?: Recommendation[]
 }
 
 export class ApiError extends Error {

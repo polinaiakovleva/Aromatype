@@ -40,7 +40,7 @@ func main() {
 	cartService := usecase.NewCartService(cartRepo)
 	favoriteService := usecase.NewFavoriteService(favoriteRepo)
 	orderService := usecase.NewOrderService(orderRepo, payment.NewStubProvider())
-	aromaTypeService := usecase.NewAromaTypeService(recommender, aromaUserRepo)
+	aromaTypeService := usecase.NewAromaTypeService(recommender, aromaUserRepo, perfumeRepo)
 
 	jwtSvc := auth.NewService(cfg.JWTSecret)
 

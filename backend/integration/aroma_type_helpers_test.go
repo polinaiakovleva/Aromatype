@@ -50,7 +50,7 @@ func startAromaTestServer(t *testing.T, explainer usecase.AromaExplainer) *httpt
 		Cart:           transport.NewCartHandler(usecase.NewCartService(cartRepo)),
 		Favorite:       transport.NewFavoriteHandler(usecase.NewFavoriteService(favoriteRepo)),
 		Admin:          transport.NewAdminHandler(usecase.NewCatalogService(perfumeRepo)),
-		AromaType:      transport.NewAromaTypeHandler(usecase.NewAromaTypeService(explainer, aromaUserRepo)),
+		AromaType:      transport.NewAromaTypeHandler(usecase.NewAromaTypeService(explainer, aromaUserRepo, perfumeRepo)),
 		AuthVerifier:   verifier,
 		AdminSecret:    testAdminToken,
 		WebAuth:        transport.NewWebAuthHandler(testBotToken, localJWT, verifier),
