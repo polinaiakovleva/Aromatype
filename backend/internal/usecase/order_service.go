@@ -17,11 +17,16 @@ func NewOrderService(orders OrderRepository, payment PaymentProvider) *OrderServ
 
 // CreateOrder inserts a pending order.
 // Payment is intentionally NOT called here until a provider is wired.
-func (s *OrderService) CreateOrder(ctx context.Context, telegramID int64, perfumeID, amountCents int, currency, phone, email, deliveryAddress string) (domain.Order, error) {
-	if amountCents <= 0 {
-		return domain.Order{}, domain.ErrIncompleteSurvey
+func (s *OrderService) CreateOrder(ctx context.Context, telegramID int64, items []domain.OrderItemInput, currency, phone, email, deliveryAddress string) (domain.Order, error) {
+	if len(items) == 0 {
+		return domain.Order{}, domain.ErrEmptyOrder
 	}
-	return s.orders.Create(ctx, telegramID, perfumeID, amountCents, currency, phone, email, deliveryAddress)
+	for _, it := range items {
+		if it.PerfumeID <= 0 || it.Quantity <= 0 || it.AmountCents <= 0 {
+			return domain.Order{}, domain.ErrInvalidOrderItem
+		}
+	}
+	return s.orders.Create(ctx, telegramID, items, currency, phone, email, deliveryAddress)
 }
 
 func (s *OrderService) GetUserOrders(ctx context.Context, telegramID int64) ([]domain.Order, error) {

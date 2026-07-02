@@ -1,6 +1,7 @@
 package http
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -8,6 +9,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"aromatype/internal/domain"
 	"aromatype/internal/usecase"
 )
 
@@ -23,8 +25,11 @@ func (h *OrderHandler) CreateOrder(c *gin.Context) {
 	tgID := webTelegramID(c)
 
 	var req struct {
-		PerfumeID       int    `json:"perfume_id"`
-		AmountCents     int    `json:"amount_cents"`
+		Items []struct {
+			PerfumeID   int `json:"perfume_id"`
+			Quantity    int `json:"quantity"`
+			AmountCents int `json:"amount_cents"`
+		} `json:"items"`
 		Currency        string `json:"currency"`
 		Phone           string `json:"phone"`
 		Email           string `json:"email"`
@@ -34,8 +39,8 @@ func (h *OrderHandler) CreateOrder(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"detail": "Неверный формат запроса"})
 		return
 	}
-	if req.AmountCents <= 0 {
-		c.JSON(http.StatusBadRequest, gin.H{"detail": "amount_cents должен быть больше 0"})
+	if len(req.Items) == 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"detail": "Корзина пуста"})
 		return
 	}
 	if req.Currency == "" {
@@ -55,8 +60,21 @@ func (h *OrderHandler) CreateOrder(c *gin.Context) {
 		return
 	}
 
-	order, err := h.orders.CreateOrder(c.Request.Context(), tgID, req.PerfumeID, req.AmountCents, req.Currency, req.Phone, req.Email, req.DeliveryAddress)
+	items := make([]domain.OrderItemInput, 0, len(req.Items))
+	for _, it := range req.Items {
+		items = append(items, domain.OrderItemInput{
+			PerfumeID:   it.PerfumeID,
+			Quantity:    it.Quantity,
+			AmountCents: it.AmountCents,
+		})
+	}
+
+	order, err := h.orders.CreateOrder(c.Request.Context(), tgID, items, req.Currency, req.Phone, req.Email, req.DeliveryAddress)
 	if err != nil {
+		if errors.Is(err, domain.ErrEmptyOrder) || errors.Is(err, domain.ErrInvalidOrderItem) {
+			c.JSON(http.StatusBadRequest, gin.H{"detail": "Некорректные позиции заказа"})
+			return
+		}
 		log.Printf("CreateOrder error: %v", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"detail": "Ошибка сервера"})
 		return
@@ -78,13 +96,26 @@ func (h *OrderHandler) GetOrders(c *gin.Context) {
 	}
 	dtos := make([]OrderDTO, 0, len(orders))
 	for _, o := range orders {
+		itemDTOs := make([]OrderItemDTO, 0, len(o.Items))
+		for _, it := range o.Items {
+			itemDTOs = append(itemDTOs, OrderItemDTO{
+				PerfumeID:    it.PerfumeID,
+				PerfumeName:  it.PerfumeName,
+				PerfumeBrand: it.PerfumeBrand,
+				Quantity:     it.Quantity,
+				AmountCents:  it.AmountCents,
+			})
+		}
 		dtos = append(dtos, OrderDTO{
-			ID:          o.ID,
-			PerfumeID:   o.PerfumeID,
-			Status:      string(o.Status),
-			AmountCents: o.AmountCents,
-			Currency:    o.Currency,
-			CreatedAt:   o.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
+			ID:              o.ID,
+			Items:           itemDTOs,
+			Status:          string(o.Status),
+			AmountCents:     o.AmountCents,
+			Currency:        o.Currency,
+			Phone:           o.Phone,
+			Email:           o.Email,
+			DeliveryAddress: o.DeliveryAddress,
+			CreatedAt:       o.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
 		})
 	}
 	c.JSON(http.StatusOK, gin.H{"orders": dtos})

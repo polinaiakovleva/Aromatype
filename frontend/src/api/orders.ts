@@ -11,15 +11,20 @@ export interface OrderDelivery {
   delivery_address: string
 }
 
+export interface OrderItemInput {
+  perfume_id: number
+  quantity: number
+  amount_cents: number
+}
+
 export function createOrder(
-  perfumeId: number,
-  amountCents: number,
+  items: OrderItemInput[],
   currency: string,
   delivery: OrderDelivery,
 ): Promise<{ order_id: number; status: string }> {
   return webRequest<{ order_id: number; status: string }>('/orders', {
     method: 'POST',
-    body: { perfume_id: perfumeId, amount_cents: amountCents, currency, ...delivery },
+    body: { items, currency, ...delivery },
   })
 }
 

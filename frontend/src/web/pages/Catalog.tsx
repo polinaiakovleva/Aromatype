@@ -139,7 +139,7 @@ export function Catalog() {
         <input
           className="search-bar__input"
           type="text"
-          placeholder="Поиск по названию или ноте…"
+          placeholder="Поиск по названию или бренду…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
