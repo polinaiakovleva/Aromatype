@@ -1,9 +1,8 @@
-import { request } from './client'
+import { request, webRequest } from './client'
 import type { AromaTypeResponse, AromaTypeResult, AromaTypeKind } from '../types/api'
 
 /**
- * GET /api/v1/aroma-type
- * Returns the stored aroma-type result for the authenticated user.
+ * GET /api/v1/aroma-type — TMA context (initData auth).
  */
 export async function getAromaType(): Promise<AromaTypeResponse> {
   try {
@@ -14,7 +13,19 @@ export async function getAromaType(): Promise<AromaTypeResponse> {
 }
 
 /**
- * POST /api/v1/aroma-type/survey
+ * GET /api/web/aroma-type — web marketplace context (JWT auth).
+ * Used by the web Profile page where TMA initData is not available.
+ */
+export async function getWebAromaType(): Promise<AromaTypeResponse> {
+  try {
+    return await webRequest<AromaTypeResponse>('/aroma-type')
+  } catch {
+    return { has_result: false }
+  }
+}
+
+/**
+ * POST /api/v1/aroma-type/survey — TMA context.
  * Submits 7 answers, returns classified aroma type with explanation, families, and recommendations.
  */
 export async function postAromaTypeSurvey(answers: Record<string, string>): Promise<AromaTypeResult> {

@@ -126,7 +126,7 @@ stronger coverage when the product changes.
 ![Branch protection](./images/branch-protection.png)
 ![Coverage report](./images/coverage-report.png)
 ![QA check result](./images/qa-check.png)
-![SemVer release](./images/release-v1.1.0.png)
+![SemVer release](./images/release-1.1.0.png)
 ![Example reviewed PR](./images/pr-example.png)
 
 ---

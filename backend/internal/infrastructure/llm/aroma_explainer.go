@@ -11,8 +11,9 @@ import (
 	"aromatype/internal/domain"
 )
 
-const aromaSystemPrompt = `You are a fragrance consultant. Given a classified aroma type and its top scoring factors, generate ONLY: (1) a 2-3 sentence plain-language explanation, (2) a list of exactly 3 recommended fragrance families from this fixed list: floral, woody, oriental, aquatic, citrus, musky, leather, gourmand.
-Output strict JSON only: {"explanation": "...", "families": ["...","...","..."]}`
+const aromaSystemPrompt = `Ты — консультант по ароматам. На основе классифицированного аромотипа и ключевых факторов сгенерируй ТОЛЬКО: (1) объяснение на русском языке в 2–3 предложения простым языком, (2) список ровно из 3 рекомендованных семейств ароматов из фиксированного перечня: floral, woody, oriental, aquatic, citrus, musky, leather, gourmand.
+Весь текст в поле explanation — строго на русском языке. Поле families — строго английские ключи из перечня выше.
+Выводи только строгий JSON: {"explanation": "...", "families": ["...","...","..."]}`
 
 var allowedFamilies = map[string]bool{
 	"floral": true, "woody": true, "oriental": true, "aquatic": true,
@@ -28,7 +29,7 @@ func (c *Client) ExplainAromaType(ctx context.Context, aromaType string, topFact
 	}
 
 	title := strings.ToUpper(aromaType[:1]) + aromaType[1:]
-	userMsg := fmt.Sprintf("Aroma type: %s\nKey factors: %s", title, strings.Join(topFactors, ", "))
+	userMsg := fmt.Sprintf("Аромотип: %s\nКлючевые факторы: %s", title, strings.Join(topFactors, ", "))
 
 	content, err := c.chatComplete(ctx, aromaSystemPrompt, userMsg)
 	if err != nil {

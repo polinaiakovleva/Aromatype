@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { telegramLogin } from '../../api/auth'
-import { getAromaType } from '../../api/aromaType'
+import { getWebAromaType } from '../../api/aromaType'
 import { FlowerLogoIcon } from '../components/icons'
 import { TYPE_LABELS } from '../../pages/AromaTypeResult'
 import type { TelegramUser, AromaTypeResponse } from '../../types/api'
@@ -73,7 +73,7 @@ export function Profile() {
   // Fetch aroma type when user is logged in
   useEffect(() => {
     if (!user) return
-    getAromaType().then(setAromaType).catch(() => {})
+    getWebAromaType().then(setAromaType).catch(() => {})
   }, [user])
 
   if (!user) {

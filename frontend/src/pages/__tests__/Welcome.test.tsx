@@ -16,14 +16,14 @@ describe('Welcome', () => {
     expect(screen.getByText('AromaType')).toBeInTheDocument()
   })
 
-  it('renders start button', () => {
+  it('renders aroma type survey button', () => {
     render(<MemoryRouter><Welcome /></MemoryRouter>)
-    expect(screen.getByText('Начать подбор')).toBeInTheDocument()
+    expect(screen.getByText('Пройти опрос на аромотип')).toBeInTheDocument()
   })
 
-  it('navigates to /survey on button click', async () => {
+  it('navigates to /aroma-type-survey on button click', async () => {
     render(<MemoryRouter><Welcome /></MemoryRouter>)
-    await userEvent.click(screen.getByText('Начать подбор'))
-    expect(mockNavigate).toHaveBeenCalledWith('/survey')
+    await userEvent.click(screen.getByText('Пройти опрос на аромотип'))
+    expect(mockNavigate).toHaveBeenCalledWith('/aroma-type-survey')
   })
 })
