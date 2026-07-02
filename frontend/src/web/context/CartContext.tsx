@@ -63,7 +63,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const add = useCallback(async (id: number) => {
     setPendingCount((c) => c + 1)
-    setOpen(true)
     try {
       await addToCart(id)
       await fetchCart()

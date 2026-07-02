@@ -13,7 +13,7 @@ export function PerfumeDetail() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const { user } = useAuth()
-  const { add, loading: cartLoading } = useCart()
+  const { add, increment, decrement, remove, items: cartItems, loading: cartLoading } = useCart()
   const { favIds, toggle: toggleFav } = useFavorites()
 
   const [perfume, setPerfume] = useState<Perfume | null>(null)
@@ -21,6 +21,7 @@ export function PerfumeDetail() {
   const [adding, setAdding] = useState(false)
 
   const isFav = perfume != null && favIds.has(perfume.id)
+  const cartQty = perfume != null ? cartItems.find((i) => i.perfume.id === perfume.id)?.quantity ?? 0 : 0
 
   useEffect(() => {
     if (!id) return
@@ -128,13 +129,27 @@ export function PerfumeDetail() {
 
       <div className="detail-cta">
         {user ? (
-          <button
-            className="btn btn--primary btn--full"
-            onClick={() => void handleAddToCart()}
-            disabled={adding || cartLoading}
-          >
-            {adding ? 'Добавляем…' : 'В корзину'}
-          </button>
+          cartQty > 0 ? (
+            <div className="cart-item__qty cart-item__qty--full">
+              <button
+                className="cart-item__qty-btn"
+                onClick={() => { if (cartQty <= 1) void remove(perfume.id); else void decrement(perfume.id) }}
+                aria-label="Уменьшить"
+              >
+                {cartQty <= 1 ? '✕' : '−'}
+              </button>
+              <span className="cart-item__qty-num">{cartQty}</span>
+              <button className="cart-item__qty-btn" onClick={() => void increment(perfume.id)} aria-label="Увеличить">+</button>
+            </div>
+          ) : (
+            <button
+              className="btn btn--primary btn--full"
+              onClick={() => void handleAddToCart()}
+              disabled={adding || cartLoading}
+            >
+              {adding ? 'Добавляем…' : 'В корзину'}
+            </button>
+          )
         ) : (
           <button
             className="btn btn--outline btn--full"

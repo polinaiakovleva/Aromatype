@@ -82,6 +82,12 @@ export function Orders() {
 
   return (
     <main className="page">
+      <button className="checkout-back" onClick={() => navigate(-1)} aria-label="Назад">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <polyline points="15 18 9 12 15 6" />
+        </svg>
+        Назад
+      </button>
       <h1 className="section-title" style={{ marginBottom: 20 }}>Мои заказы</h1>
 
       {error && (
