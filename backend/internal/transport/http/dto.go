@@ -59,11 +59,22 @@ type PerfumeIDRequestDTO struct {
 	PerfumeID int `json:"perfume_id"`
 }
 
+type OrderItemDTO struct {
+	PerfumeID    int    `json:"perfume_id"`
+	PerfumeName  string `json:"perfume_name"`
+	PerfumeBrand string `json:"perfume_brand"`
+	Quantity     int    `json:"quantity"`
+	AmountCents  int    `json:"amount_cents"`
+}
+
 type OrderDTO struct {
-	ID          int    `json:"id"`
-	PerfumeID   int    `json:"perfume_id"`
-	Status      string `json:"status"`
-	AmountCents int    `json:"amount_cents"`
-	Currency    string `json:"currency"`
-	CreatedAt   string `json:"created_at"`
+	ID              int            `json:"id"`
+	Items           []OrderItemDTO `json:"items"`
+	Status          string         `json:"status"`
+	AmountCents     int            `json:"amount_cents"`
+	Currency        string         `json:"currency"`
+	Phone           string         `json:"phone"`
+	Email           string         `json:"email"`
+	DeliveryAddress string         `json:"delivery_address"`
+	CreatedAt       string         `json:"created_at"`
 }

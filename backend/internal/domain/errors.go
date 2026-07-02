@@ -16,4 +16,8 @@ var (
 	ErrUnauthorized = errors.New("unauthorized")
 
 	ErrOrderNotFound = errors.New("order not found")
+
+	ErrEmptyOrder = errors.New("order has no items")
+
+	ErrInvalidOrderItem = errors.New("invalid order item")
 )

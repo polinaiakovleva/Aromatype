@@ -29,6 +29,7 @@ export function Orders() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [cancelling, setCancelling] = useState<number | null>(null)
+  const [confirmingCancel, setConfirmingCancel] = useState<number | null>(null)
 
   function loadOrders() {
     if (!user) return
@@ -45,11 +46,12 @@ export function Orders() {
     setCancelling(orderId)
     try {
       await cancelOrder(orderId)
-      setOrders((prev) => prev.map((o) => o.id === orderId ? { ...o, status: 'cancelled' } : o))
+      setOrders((prev) => prev.filter((o) => o.id !== orderId))
     } catch {
       setError('Не удалось отменить заказ')
     } finally {
       setCancelling(null)
+      setConfirmingCancel(null)
     }
   }
 
@@ -127,10 +129,23 @@ export function Orders() {
                 <span className="order-card__date">{formatDate(order.created_at)}</span>
                 <span className="order-card__price">{formatPrice(order.amount_cents, order.currency)}</span>
               </div>
+              <div className="order-card__items">
+                {order.items.map((item) => (
+                  <div key={item.perfume_id} className="order-card__item">
+                    <span className="order-card__item-name">{item.perfume_brand} — {item.perfume_name}</span>
+                    <span className="order-card__item-qty">×{item.quantity}</span>
+                  </div>
+                ))}
+              </div>
+              {order.delivery_address && (
+                <div className="order-card__address">
+                  <span className="order-card__address-label">Доставка:</span> {order.delivery_address}
+                </div>
+              )}
               {order.status === 'pending' && (
                 <button
                   className="order-card__cancel"
-                  onClick={() => void handleCancel(order.id)}
+                  onClick={() => setConfirmingCancel(order.id)}
                   disabled={cancelling === order.id}
                 >
                   {cancelling === order.id ? 'Отменяем…' : 'Отменить заказ'}
@@ -138,6 +153,27 @@ export function Orders() {
               )}
             </div>
           ))}
+        </div>
+      )}
+
+      {confirmingCancel !== null && (
+        <div className="confirm-overlay" onClick={() => setConfirmingCancel(null)}>
+          <div className="confirm-dialog" onClick={(e) => e.stopPropagation()}>
+            <p className="confirm-dialog__title">Отменить заказ #{confirmingCancel}?</p>
+            <p className="confirm-dialog__sub">Это действие нельзя отменить.</p>
+            <div className="confirm-dialog__actions">
+              <button className="btn btn--outline" onClick={() => setConfirmingCancel(null)}>
+                Назад
+              </button>
+              <button
+                className="btn btn--primary"
+                onClick={() => void handleCancel(confirmingCancel)}
+                disabled={cancelling === confirmingCancel}
+              >
+                {cancelling === confirmingCancel ? 'Отменяем…' : 'Да, отменить'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </main>

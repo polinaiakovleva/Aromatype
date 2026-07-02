@@ -64,12 +64,23 @@ export interface PerfumesPage {
   offset: number
 }
 
+export interface OrderItem {
+  perfume_id: number
+  perfume_name: string
+  perfume_brand: string
+  quantity: number
+  amount_cents: number
+}
+
 export interface Order {
   id: number
-  perfume_id: number
+  items: OrderItem[]
   status: string
   amount_cents: number
   currency: string
+  phone: string
+  email: string
+  delivery_address: string
   created_at: string
 }
 

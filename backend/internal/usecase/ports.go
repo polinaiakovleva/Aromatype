@@ -37,7 +37,7 @@ type AuthVerifier interface {
 }
 
 type OrderRepository interface {
-	Create(ctx context.Context, telegramID int64, perfumeID, amountCents int, currency, phone, email, deliveryAddress string) (domain.Order, error)
+	Create(ctx context.Context, telegramID int64, items []domain.OrderItemInput, currency, phone, email, deliveryAddress string) (domain.Order, error)
 	GetByID(ctx context.Context, id int) (domain.Order, error)
 	GetByUser(ctx context.Context, telegramID int64) ([]domain.Order, error)
 	UpdateStatus(ctx context.Context, id int, status domain.OrderStatus, providerRef string) error

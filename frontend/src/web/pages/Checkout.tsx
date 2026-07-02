@@ -59,10 +59,12 @@ export function Checkout() {
         email,
         delivery_address: address,
       }
-      for (const item of items) {
-        const amountCents = Math.round(item.perfume.price * item.quantity * 100)
-        await createOrder(item.perfume.id, amountCents, 'RUB', delivery)
-      }
+      const orderItems = items.map((item) => ({
+        perfume_id: item.perfume.id,
+        quantity: item.quantity,
+        amount_cents: Math.round(item.perfume.price * item.quantity * 100),
+      }))
+      await createOrder(orderItems, 'RUB', delivery)
       navigate('/orders', { state: { ordered: true } })
     } catch {
       setError('Не удалось оформить заказ. Попробуйте ещё раз.')

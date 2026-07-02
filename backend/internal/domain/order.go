@@ -15,7 +15,6 @@ const (
 type Order struct {
 	ID              int
 	UserID          int
-	PerfumeID       int
 	Status          OrderStatus
 	AmountCents     int
 	Currency        string
@@ -24,6 +23,23 @@ type Order struct {
 	Phone           string
 	Email           string
 	DeliveryAddress string
+	Items           []OrderItem
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
+}
+
+type OrderItem struct {
+	ID           int
+	OrderID      int
+	PerfumeID    int
+	PerfumeName  string
+	PerfumeBrand string
+	Quantity     int
+	AmountCents  int
+}
+
+type OrderItemInput struct {
+	PerfumeID   int
+	Quantity    int
+	AmountCents int
 }
