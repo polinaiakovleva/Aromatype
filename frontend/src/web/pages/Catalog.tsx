@@ -49,11 +49,14 @@ export function Catalog() {
     }, { replace: true })
   }
 
-  const loadPage = useCallback((offset: number, append: boolean) => {
+  const perfumesRef = useRef<Perfume[]>([])
+  useEffect(() => { perfumesRef.current = perfumes }, [perfumes])
+
+  const loadPage = useCallback((offset: number, append: boolean, limit = PAGE_SIZE) => {
     if (offset === 0) setLoading(true)
     else setLoadingMore(true)
 
-    listPerfumesPaged(PAGE_SIZE, offset)
+    listPerfumesPaged(limit, offset)
       .then(({ items, total }) => {
         setPerfumes((prev) => append ? [...prev, ...items] : items)
         setTotal(total)
@@ -68,14 +71,17 @@ export function Catalog() {
   }, [])
 
   useEffect(() => {
-    loadPage(0, false)
+    const savedRaw = sessionStorage.getItem(SCROLL_KEY)
+    const saved = savedRaw ? JSON.parse(savedRaw) as { scrollTop: number; count: number } : null
+    loadPage(0, false, saved && saved.count > PAGE_SIZE ? saved.count : PAGE_SIZE)
   }, [loadPage])
 
   useEffect(() => {
     if (loading) return
-    const saved = sessionStorage.getItem(SCROLL_KEY)
-    if (saved && mainRef.current) {
-      mainRef.current.scrollTop = Number(saved)
+    const savedRaw = sessionStorage.getItem(SCROLL_KEY)
+    if (savedRaw && mainRef.current) {
+      const { scrollTop } = JSON.parse(savedRaw) as { scrollTop: number; count: number }
+      mainRef.current.scrollTop = scrollTop
       sessionStorage.removeItem(SCROLL_KEY)
     }
   }, [loading])
@@ -84,7 +90,7 @@ export function Catalog() {
     const el = mainRef.current
     if (!el) return
     function saveScroll() {
-      sessionStorage.setItem(SCROLL_KEY, String(el!.scrollTop))
+      sessionStorage.setItem(SCROLL_KEY, JSON.stringify({ scrollTop: el!.scrollTop, count: perfumesRef.current.length }))
     }
     el.addEventListener('scroll', saveScroll, { passive: true })
     return () => el.removeEventListener('scroll', saveScroll)

@@ -13,16 +13,6 @@ const NAV_TABS = [
     ),
   },
   {
-    path: '/profile',
-    label: 'Профиль',
-    icon: (
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" />
-        <circle cx="12" cy="7" r="4" />
-      </svg>
-    ),
-  },
-  {
     path: '/catalog',
     label: 'Каталог',
     icon: (
@@ -35,6 +25,17 @@ const NAV_TABS = [
     ),
   },
 ]
+
+const PROFILE_TAB = {
+  path: '/profile',
+  label: 'Профиль',
+  icon: (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" />
+      <circle cx="12" cy="7" r="4" />
+    </svg>
+  ),
+}
 
 const CART_ICON = (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -81,6 +82,17 @@ export function BottomNav() {
           )}
         </span>
         Корзина
+      </button>
+
+      <button
+        key={PROFILE_TAB.path}
+        className={`bottom-nav__tab${isActive(PROFILE_TAB.path) ? ' bottom-nav__tab--active' : ''}`}
+        onClick={() => navigate(PROFILE_TAB.path)}
+        aria-label={PROFILE_TAB.label}
+        aria-current={isActive(PROFILE_TAB.path) ? 'page' : undefined}
+      >
+        {PROFILE_TAB.icon}
+        {PROFILE_TAB.label}
       </button>
     </nav>
   )
