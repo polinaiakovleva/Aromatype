@@ -13,6 +13,7 @@ type Handlers struct {
 	Cart           *CartHandler
 	Favorite       *FavoriteHandler
 	Admin          *AdminHandler
+	AromaType      *AromaTypeHandler
 
 	AuthVerifier usecase.AuthVerifier
 	AdminSecret  string
@@ -51,6 +52,8 @@ func NewRouter(h Handlers) *gin.Engine {
 			tmaAuth.GET("/favorites", h.Favorite.Get)
 			tmaAuth.POST("/favorites", h.Favorite.Add)
 			tmaAuth.DELETE("/favorites/:id", h.Favorite.Remove)
+
+			tmaAuth.POST("/aroma-type/analyze", h.AromaType.Analyze)
 		}
 	}
 
@@ -77,6 +80,8 @@ func NewRouter(h Handlers) *gin.Engine {
 			protected.POST("/orders", h.Order.CreateOrder)
 			protected.GET("/orders", h.Order.GetOrders)
 			protected.DELETE("/orders/:id", h.Order.CancelOrder)
+
+			protected.POST("/aroma-type/analyze", h.AromaType.Analyze)
 		}
 	}
 

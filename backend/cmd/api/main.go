@@ -30,6 +30,7 @@ func main() {
 	cartRepo := postgres.NewCartRepository(pool)
 	favoriteRepo := postgres.NewFavoriteRepository(pool)
 	orderRepo := postgres.NewOrderRepository(pool)
+	aromaUserRepo := postgres.NewAromaTypeRepository(pool)
 
 	verifier := telegram.NewVerifier(cfg.TelegramBotToken)
 	recommender := llm.NewClient(cfg.LLMAPIKey, cfg.LLMBaseURL, cfg.LLMModel)
@@ -39,6 +40,7 @@ func main() {
 	cartService := usecase.NewCartService(cartRepo)
 	favoriteService := usecase.NewFavoriteService(favoriteRepo)
 	orderService := usecase.NewOrderService(orderRepo, payment.NewStubProvider())
+	aromaTypeService := usecase.NewAromaTypeService(recommender, aromaUserRepo)
 
 	jwtSvc := auth.NewService(cfg.JWTSecret)
 
@@ -53,6 +55,7 @@ func main() {
 
 		WebAuth:   transport.NewWebAuthHandler(cfg.TelegramBotToken, jwtSvc, verifier),
 		Order:     transport.NewOrderHandler(orderService),
+		AromaType: transport.NewAromaTypeHandler(aromaTypeService),
 		JWTSvc:    jwtSvc,
 		WebOrigin: cfg.WebOrigin,
 	}

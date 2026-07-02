@@ -1,0 +1,117 @@
+package usecase
+
+import "testing"
+
+func TestScoreSurvey(t *testing.T) {
+	tests := []struct {
+		name      string
+		answers   map[string]string
+		wantType  AromaType
+		wantScores AromaScores
+	}{
+		{
+			name: "amplifier — all amplifier signals",
+			answers: map[string]string{
+				"skin_feel":           "oily",         // Amp+3
+				"temperature":         "warm",         // Amp+2
+				"fragrance_longevity": "strong_all_day", // Amp+2
+				"skin_reaction":       "no",
+				"hair_color":          "dark",         // Amp+1
+				"body_type":           "heavier",      // Amp+2
+				"sweating":            "yes_easily",   // Amp+2
+			},
+			wantType:   TypeAmplifier,
+			wantScores: AromaScores{Amplifier: 12},
+		},
+		{
+			name: "transformer — all transformer signals",
+			answers: map[string]string{
+				"skin_feel":           "normal",   // Trans+3
+				"temperature":         "average",  // Trans+2
+				"fragrance_longevity": "moderate", // Trans+2
+				"skin_reaction":       "no",
+				"hair_color":          "",
+				"body_type":           "athletic", // Amp+1, Trans+1
+				"sweating":            "no",
+			},
+			wantType:   TypeTransformer,
+			wantScores: AromaScores{Amplifier: 1, Transformer: 8},
+		},
+		{
+			name: "refiner — all refiner signals",
+			answers: map[string]string{
+				"skin_feel":           "dry",       // Ref+3
+				"temperature":         "cool",      // Ref+2
+				"fragrance_longevity": "fades_fast", // Ref+2
+				"skin_reaction":       "no",
+				"hair_color":          "",
+				"body_type":           "lean",      // Ref+2
+				"sweating":            "no",
+			},
+			wantType:   TypeRefiner,
+			wantScores: AromaScores{Refiner: 9},
+		},
+		{
+			name: "reactor — reaction signal dominates empty baseline",
+			answers: map[string]string{
+				"skin_feel":           "",
+				"temperature":         "",
+				"fragrance_longevity": "",
+				"skin_reaction":       "yes_reacts", // Reactor+5
+				"hair_color":          "red_blonde", // Reactor+1
+				"body_type":           "",
+				"sweating":            "",
+			},
+			wantType:   TypeReactor,
+			wantScores: AromaScores{Reactor: 6},
+		},
+		{
+			name: "reactor score beats amplifier score",
+			answers: map[string]string{
+				"skin_feel":           "oily",       // Amp+3
+				"temperature":         "",
+				"fragrance_longevity": "",
+				"skin_reaction":       "yes_reacts", // Reactor+5
+				"hair_color":          "red_blonde", // Reactor+1
+				"body_type":           "",
+				"sweating":            "",
+			},
+			// Reactor=6 > Amplifier=3
+			wantType:   TypeReactor,
+			wantScores: AromaScores{Amplifier: 3, Reactor: 6},
+		},
+		{
+			name: "tie Amplifier=Transformer — Amplifier wins by priority",
+			answers: map[string]string{
+				"skin_feel":           "normal",   // Trans+3
+				"temperature":         "warm",     // Amp+2
+				"fragrance_longevity": "",
+				"skin_reaction":       "no",
+				"hair_color":          "dark",     // Amp+1
+				"body_type":           "athletic", // Amp+1, Trans+1
+				"sweating":            "",
+			},
+			// Amp=4, Trans=4 → tie → Amplifier wins
+			wantType:   TypeAmplifier,
+			wantScores: AromaScores{Amplifier: 4, Transformer: 4},
+		},
+		{
+			name: "all-zero scores — Reactor wins by priority",
+			answers: map[string]string{},
+			wantType:   TypeReactor,
+			wantScores: AromaScores{},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			gotType, gotScores := ScoreSurvey(tt.answers)
+			if gotType != tt.wantType {
+				t.Errorf("type = %q, want %q; scores = %+v", gotType, tt.wantType, gotScores)
+			}
+			if gotScores != tt.wantScores {
+				t.Errorf("scores = %+v, want %+v", gotScores, tt.wantScores)
+			}
+		})
+	}
+}

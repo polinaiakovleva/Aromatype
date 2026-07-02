@@ -27,17 +27,18 @@ measurable enough, and required iteration before they could be linked to automat
 Writing QRTs against real endpoints (latency, auth rejection, health check) was more
 useful than writing isolated unit tests for the same behaviour. Integration tests caught
 edge cases (e.g. auth_date expiry) that unit tests with mocked dependencies would have
-missed. The constraint of needing CI to run these tests also exposed the Docker Hub
-rate-limit issue on the university runner — a CI infrastructure problem outside our
-control that required workarounds.
+missed. The constraint of needing CI to run these tests also exposed a Docker Hub
+rate-limit issue on the university runner, which was resolved by switching to the
+university's Harbor proxy registry (harbor.pg.innopolis.university).
 
 ### CI challenges
 
-The university GitLab runner's `allowed_pull_policies: [always]` setting blocked our
-ability to use cached Docker images, causing rate-limit failures on node and golang
-images. This was an infrastructure constraint rather than a code problem. The lesson:
-CI infrastructure issues can block quality work as effectively as code bugs, and need
-to be identified and escalated early rather than debugged at submission time.
+The university GitLab runner's `allowed_pull_policies: [always]` setting initially
+caused Docker Hub rate-limit failures on node and golang images. This was resolved by
+switching all images to the university's Harbor proxy registry. The lesson: CI
+infrastructure issues can block quality work as effectively as code bugs, and need
+to be identified and escalated early. The TA's suggestion to use the Harbor cache
+resolved the issue quickly.
 
 ### UAT execution
 
@@ -57,16 +58,16 @@ usability issues that a guided demo would mask.
 | UI fixes from Mark's feedback are minor scope | Sprint 2 planning | ✅ Confirmed — all UI fixes completed within Sprint 2 |
 | Survey questions need scientific grounding | Mark's Sprint Review feedback | ✅ Confirmed — current methodology is insufficient; research required |
 | Customer-executed UAT finds different bugs than developer testing | UAT session 25 June 2026 | ✅ Confirmed — logout/cart bug was not caught in developer testing |
-| Docker Hub rate limits would not affect CI | CI setup | ❌ Rejected — rate limits blocked all node/golang CI jobs on university runner |
+| Docker Hub rate limits would not affect CI | CI setup | ❌ Rejected — rate limits initially blocked CI; resolved by switching to university Harbor proxy |
 
 ---
 
 ## Friction and gaps
 
-- **CI rate limit:** Docker Hub rate limits on the university runner (`allowed_pull_policies: [always]` only) blocked automated test runs in CI. Tests pass locally but CI evidence is incomplete pending TA guidance on runner credentials.
+- **transport/http coverage:** `internal/transport/http` is at 29.2% line coverage — marginally below the 30% threshold. Planned fix in Sprint 3.
 - **Survey methodology:** The core recommendation logic needs a scientific basis for question design. Mark will send a reference bot; research and redesign is deferred to Sprint 3.
 - **Cart/auth bug:** Cart not cleared on logout is a known bug, created as an issue in Sprint 2. Fix depends on the seamless auth implementation being stable first.
-- **Coverage numbers:** Line coverage percentages for critical modules cannot be confirmed without a passing CI run. Local coverage meets the 30% threshold based on manual runs.
+- **Coverage confirmed in CI:** auth 85%, usecase 61.1%, telegram 38.6%, transport/http 29.2% (slightly below 30% threshold — Sprint 3 target).
 - **Checkout stub (US-20):** Not yet implemented — deferred to next Sprint due to quality and UI work taking priority this Sprint.
 
 ---
@@ -77,6 +78,6 @@ usability issues that a guided demo would mask.
 |---------|---------------|-------------------|
 | Survey methodology insufficient | Research aroma type methodology (Mark's reference); redesign questions in Sprint 3 | US-02, US-03, `docs/roadmap.md` |
 | Cart/logout bug | Fix cart session clearing after seamless auth is stable | Bug issue, US-19 |
-| CI rate limit | Escalate to TA; add `allow_failure: true` as temporary workaround to unblock pipeline | `.gitlab-ci.yml` |
+| CI rate limit resolved | Switched to Harbor proxy; all CI jobs now passing on main | `.gitlab-ci.yml` |
 | Checkout stub not done | Prioritise US-20 in Sprint 3 | `docs/roadmap.md`, Sprint 3 milestone |
 | Coverage unconfirmed in CI | Confirm once CI is fixed; update `docs/testing.md` | `docs/testing.md` |

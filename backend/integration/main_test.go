@@ -20,6 +20,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"aromatype/internal/domain"
 	"aromatype/internal/infrastructure/auth"
 	"aromatype/internal/infrastructure/llm"
 	"aromatype/internal/infrastructure/payment"
@@ -105,6 +106,7 @@ func startTestServer(p *pgxpool.Pool) *httptest.Server {
 	cartRepo := postgres.NewCartRepository(p)
 	favoriteRepo := postgres.NewFavoriteRepository(p)
 	orderRepo := postgres.NewOrderRepository(p)
+	aromaUserRepo := postgres.NewAromaTypeRepository(p)
 
 	verifier := telegram.NewVerifier(testBotToken)
 	recommender := llm.NewClient("", "http://localhost:1", "gpt-4o-mini")
@@ -114,6 +116,7 @@ func startTestServer(p *pgxpool.Pool) *httptest.Server {
 	cartService := usecase.NewCartService(cartRepo)
 	favoriteService := usecase.NewFavoriteService(favoriteRepo)
 	orderService := usecase.NewOrderService(orderRepo, payment.NewStubProvider())
+	aromaTypeService := usecase.NewAromaTypeService(&stubAromaExplainer{}, aromaUserRepo)
 
 	handlers := transport.Handlers{
 		Perfume:        transport.NewPerfumeHandler(catalogService),
@@ -121,6 +124,7 @@ func startTestServer(p *pgxpool.Pool) *httptest.Server {
 		Cart:           transport.NewCartHandler(cartService),
 		Favorite:       transport.NewFavoriteHandler(favoriteService),
 		Admin:          transport.NewAdminHandler(catalogService),
+		AromaType:      transport.NewAromaTypeHandler(aromaTypeService),
 		AuthVerifier:   verifier,
 		AdminSecret:    testAdminToken,
 		WebAuth:        transport.NewWebAuthHandler(testBotToken, jwtSvc, verifier),
@@ -130,6 +134,16 @@ func startTestServer(p *pgxpool.Pool) *httptest.Server {
 	}
 
 	return httptest.NewServer(transport.NewRouter(handlers))
+}
+
+// stubAromaExplainer is a test double that returns a fixed valid explanation.
+type stubAromaExplainer struct{}
+
+func (s *stubAromaExplainer) ExplainAromaType(_ context.Context, aromaType string, _ []string) (domain.AromaExplanation, error) {
+	return domain.AromaExplanation{
+		Explanation: "Test explanation for " + aromaType + ".",
+		Families:    []string{"woody", "citrus", "floral"},
+	}, nil
 }
 
 // --- Fixture helpers ---

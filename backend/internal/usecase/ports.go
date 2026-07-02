@@ -49,3 +49,14 @@ type PaymentProvider interface {
 	// CreatePayment returns a client token/redirect URL and a provider reference ID.
 	CreatePayment(ctx context.Context, amountCents int64, currency, description string) (clientToken string, providerRef string, err error)
 }
+
+// AromaExplainer generates a human-readable explanation and fragrance families for
+// a classified aroma type. Implemented by the LLM client.
+type AromaExplainer interface {
+	ExplainAromaType(ctx context.Context, aromaType string, topFactors []string) (domain.AromaExplanation, error)
+}
+
+// UserRepository persists user-level data (aroma type profile, etc.).
+type UserRepository interface {
+	SaveAromaType(ctx context.Context, telegramID int64, result domain.AromaTypeResult) error
+}
