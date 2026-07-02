@@ -28,6 +28,7 @@ export function Catalog() {
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
   const mainRef = useRef<HTMLElement>(null)
+  const sentinelRef = useRef<HTMLDivElement>(null)
 
   const search = searchParams.get('q') ?? ''
   const gender = searchParams.get('gender') ?? ''
@@ -73,18 +74,17 @@ export function Catalog() {
   useEffect(() => {
     if (loading) return
     const saved = sessionStorage.getItem(SCROLL_KEY)
-    if (saved) {
-      const el = mainRef.current?.closest('.app-shell') ?? window
-      ;(el as Window).scrollTo?.({ top: Number(saved) })
+    if (saved && mainRef.current) {
+      mainRef.current.scrollTop = Number(saved)
       sessionStorage.removeItem(SCROLL_KEY)
     }
   }, [loading])
 
   useEffect(() => {
-    const el = mainRef.current?.closest('.app-shell') ?? window
+    const el = mainRef.current
+    if (!el) return
     function saveScroll() {
-      const top = el === window ? window.scrollY : (el as Element).scrollTop
-      sessionStorage.setItem(SCROLL_KEY, String(top))
+      sessionStorage.setItem(SCROLL_KEY, String(el!.scrollTop))
     }
     el.addEventListener('scroll', saveScroll, { passive: true })
     return () => el.removeEventListener('scroll', saveScroll)
@@ -106,6 +106,22 @@ export function Catalog() {
   }, [perfumes, gender, search])
 
   const hasMore = perfumes.length < total
+
+  useEffect(() => {
+    const sentinel = sentinelRef.current
+    if (!sentinel || !hasMore || loading) return
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && !loadingMore) {
+          loadPage(perfumes.length, true)
+        }
+      },
+      { root: mainRef.current, rootMargin: '300px' },
+    )
+    observer.observe(sentinel)
+    return () => observer.disconnect()
+  }, [hasMore, loading, loadingMore, perfumes.length, loadPage])
 
   return (
     <main className="page" ref={mainRef}>
@@ -166,14 +182,8 @@ export function Catalog() {
           </div>
 
           {hasMore && (
-            <div style={{ display: 'flex', justifyContent: 'center', marginTop: 24, marginBottom: 8 }}>
-              <button
-                className="btn btn--outline"
-                onClick={() => loadPage(perfumes.length, true)}
-                disabled={loadingMore}
-              >
-                {loadingMore ? 'Загружаем…' : `Загрузить ещё (${total - perfumes.length})`}
-              </button>
+            <div ref={sentinelRef} style={{ display: 'flex', justifyContent: 'center', marginTop: 24, marginBottom: 8, minHeight: 40 }}>
+              {loadingMore && <Loader text="Загружаем ещё…" />}
             </div>
           )}
         </>

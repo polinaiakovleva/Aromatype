@@ -13,6 +13,7 @@ interface TelegramButton {
 interface TelegramWebApp {
   ready(): void
   expand(): void
+  disableVerticalSwipes?(): void
   setHeaderColor(color: 'bg_color' | 'secondary_bg_color' | `#${string}`): void
   openLink(url: string, options?: { try_instant_view?: boolean }): void
   close(): void

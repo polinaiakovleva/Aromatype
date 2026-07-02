@@ -9,6 +9,7 @@ if (tg) {
   tg.ready()
   tg.expand()
   tg.setHeaderColor('bg_color')
+  tg.disableVerticalSwipes?.()
 }
 
 createRoot(document.getElementById('root')!).render(
