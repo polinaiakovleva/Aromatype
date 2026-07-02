@@ -8,7 +8,7 @@ Includes a web shop with cart and favourites.
 
 ## Documentation
 
-Full project documentation is hosted at [aromatype-86047c.pages.pg.innopolis.university](http://aromatype-86047c.pages.pg.innopolis.university)
+Full project documentation is hosted at [aromatype-86047c.pages.pg.innopolis.university](https://aromatype-86047c.pages.pg.innopolis.university)
 
 ## Stack
 
