@@ -13,6 +13,8 @@ import { Profile } from './pages/Profile'
 import { PerfumeDetail } from './pages/PerfumeDetail'
 import { Orders } from './pages/Orders'
 import { Checkout } from './pages/Checkout'
+import AromaTypeSurvey from '../pages/AromaTypeSurvey'
+import AromaTypeResultPage from '../pages/AromaTypeResult'
 
 function Layout() {
   return (
@@ -26,6 +28,8 @@ function Layout() {
         <Route path="/perfume/:id" element={<PerfumeDetail />} />
         <Route path="/orders" element={<Orders />} />
         <Route path="/checkout" element={<Checkout />} />
+        <Route path="/aroma-type-survey" element={<AromaTypeSurvey />} />
+        <Route path="/aroma-type-result" element={<AromaTypeResultPage />} />
         <Route path="/survey" element={<Navigate to="/" replace />} />
         <Route path="*" element={<Home />} />
       </Routes>

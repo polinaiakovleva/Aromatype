@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { telegramLogin } from '../../api/auth'
+import { getAromaType } from '../../api/aromaType'
 import { FlowerLogoIcon } from '../components/icons'
-import type { TelegramUser } from '../../types/api'
+import { TYPE_LABELS } from '../../pages/AromaTypeResult'
+import type { TelegramUser, AromaTypeResponse } from '../../types/api'
 
 const BOT_NAME: string = (import.meta.env.VITE_TG_BOT_NAME as string | undefined) ?? 'AromaTypeBot'
 
@@ -13,6 +15,7 @@ export function Profile() {
   const loginRef = useRef<HTMLDivElement>(null)
   const [authError, setAuthError] = useState<string | null>(null)
   const [authLoading, setAuthLoading] = useState(false)
+  const [aromaType, setAromaType] = useState<AromaTypeResponse | null>(null)
 
   // Handle redirect-based auth: Telegram appends params to the URL after auth
   useEffect(() => {
@@ -67,6 +70,12 @@ export function Profile() {
     }
   }, [user])
 
+  // Fetch aroma type when user is logged in
+  useEffect(() => {
+    if (!user) return
+    getAromaType().then(setAromaType).catch(() => {})
+  }, [user])
+
   if (!user) {
     return (
       <main className="page">
@@ -118,6 +127,57 @@ export function Profile() {
             <p className="profile-username">@{user.username}</p>
           )}
         </div>
+      </div>
+
+      {/* ── Аромотип секция ─────────────────────────────────── */}
+      <div className="profile-aroma-section">
+        <p className="profile-section-title">Аромотип</p>
+        {aromaType === null && (
+          <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>Загрузка…</p>
+        )}
+        {aromaType !== null && !aromaType.has_result && (
+          <button
+            className="profile-menu-item"
+            onClick={() => navigate('/aroma-type-survey')}
+          >
+            <span className="profile-menu-item__icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/>
+              </svg>
+            </span>
+            <span className="profile-menu-item__label">Узнать свой аромотип</span>
+            <svg className="profile-menu-item__arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="9 18 15 12 9 6" /></svg>
+          </button>
+        )}
+        {aromaType !== null && aromaType.has_result && aromaType.type && (
+          <>
+            <p className="profile-aroma-type-label">
+              Твой аромотип: <strong>{TYPE_LABELS[aromaType.type] ?? aromaType.type}</strong>
+            </p>
+            <button
+              className="profile-menu-item"
+              onClick={() =>
+                navigate('/aroma-type-result', {
+                  state: {
+                    result: {
+                      type: aromaType.type,
+                      explanation: aromaType.explanation ?? '',
+                      families: aromaType.families ?? [],
+                    },
+                  },
+                })
+              }
+            >
+              <span className="profile-menu-item__icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+                </svg>
+              </span>
+              <span className="profile-menu-item__label">Подробнее</span>
+              <svg className="profile-menu-item__arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="9 18 15 12 9 6" /></svg>
+            </button>
+          </>
+        )}
       </div>
 
       <nav className="profile-menu">

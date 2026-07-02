@@ -267,3 +267,44 @@ p, ul { margin: 0; }
 
 .btn-buy:hover { background: var(--accent-hover); }
 .btn-buy:active { opacity: 0.85; }
+
+/* ============ Welcome actions ============ */
+.welcome-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 320px;
+  margin-top: 8px;
+}
+.welcome-actions .btn-fallback,
+.welcome-actions .btn-secondary {
+  margin-top: 0;
+}
+
+/* ============ Aroma Type result ============ */
+.aroma-type-title {
+  font-family: var(--font-serif);
+  font-size: 34px;
+  font-weight: 600;
+  color: var(--accent);
+  margin: 6px 0 14px;
+  line-height: 1.15;
+}
+
+.aroma-families {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.aroma-family-tag {
+  padding: 7px 14px;
+  background: var(--surface-2);
+  color: var(--accent);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 500;
+}
