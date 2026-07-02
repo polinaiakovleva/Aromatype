@@ -84,6 +84,25 @@ export interface Order {
   created_at: string
 }
 
+// ── Aroma Type ────────────────────────────────────────────────────────────────
+
+export type AromaTypeKind = 'amplifier' | 'transformer' | 'refiner' | 'reactor'
+
+/** Result returned by the aroma-type survey (mock or real API). */
+export interface AromaTypeResult {
+  type: AromaTypeKind
+  explanation: string
+  families: string[]
+}
+
+/** Shape of GET /api/v1/aroma-type response. */
+export interface AromaTypeResponse {
+  has_result: boolean
+  type?: AromaTypeKind
+  explanation?: string
+  families?: string[]
+}
+
 export class ApiError extends Error {
   constructor(message: string, public readonly status: number) {
     super(message)

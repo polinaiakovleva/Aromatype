@@ -1,10 +1,17 @@
 import { useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 
+function goToShop() {
+  const initData = window.Telegram?.WebApp?.initData ?? ''
+  const base = 'https://aromatype.serveousercontent.com/'
+  const url = initData ? base + '?tg_init_data=' + encodeURIComponent(initData) : base
+  window.location.href = url
+}
+
 export default function Welcome() {
   const navigate = useNavigate()
 
-  const handleStart = useCallback(() => navigate('/survey'), [navigate])
+  const handleAromaTypeSurvey = useCallback(() => navigate('/aroma-type-survey'), [navigate])
 
   return (
     <div className="screen welcome">
@@ -18,15 +25,14 @@ export default function Welcome() {
       <h1 className="welcome-title">AromaType</h1>
       <p className="welcome-tag">Найди свой аромат</p>
 
-      <ul className="features">
-        <li>5 вопросов о твоём стиле жизни</li>
-        <li>LLM подберёт лучшие варианты</li>
-        <li>Объяснение — почему именно эти</li>
-      </ul>
-
-      <button className="btn-fallback" onClick={handleStart}>
-        Начать подбор
-      </button>
+      <div className="welcome-actions">
+        <button className="btn-fallback" onClick={handleAromaTypeSurvey}>
+          Пройти опрос на аромотип
+        </button>
+        <button className="btn-secondary" onClick={goToShop}>
+          Перейти в магазин
+        </button>
+      </div>
     </div>
   )
 }
