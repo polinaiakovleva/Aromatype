@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext'
 import { telegramLogin } from '../../api/auth'
 import { getWebAromaType } from '../../api/aromaType'
 import { FlowerLogoIcon } from '../components/icons'
-import { TYPE_LABELS } from '../../pages/AromaTypeResult'
+import { TYPE_LABELS, getAromaTypeColor } from '../../pages/AromaTypeResult'
 import type { TelegramUser, AromaTypeResponse } from '../../types/api'
 
 const BOT_NAME: string = (import.meta.env.VITE_TG_BOT_NAME as string | undefined) ?? 'AromaTypeBot'
@@ -110,6 +110,7 @@ export function Profile() {
   }
 
   const displayName = [user.first_name, user.last_name].filter(Boolean).join(' ')
+  const aromaColor = aromaType?.type ? getAromaTypeColor(aromaType.type) : null
 
   return (
     <main className="page">
@@ -156,16 +157,28 @@ export function Profile() {
             </div>
           </>
         )}
-        {aromaType !== null && aromaType.has_result && aromaType.type && (
-          <div className="profile-aroma-card">
+        {aromaType !== null && aromaType.has_result && aromaType.type && aromaColor && (
+          <div
+            className="profile-aroma-card"
+            style={{
+              background: `linear-gradient(160deg, ${aromaColor.tint} 0%, var(--surface-3) 100%)`,
+              borderColor: aromaColor.color,
+            }}
+          >
             <p className="profile-aroma-card__eyebrow">Твой аромотип</p>
-            <h3 className="profile-aroma-card__title">{TYPE_LABELS[aromaType.type] ?? aromaType.type}</h3>
+            <h3
+              className="profile-aroma-card__title"
+              style={{ color: aromaColor.color }}
+            >
+              {TYPE_LABELS[aromaType.type] ?? aromaType.type}
+            </h3>
             {aromaType.explanation && (
               <p className="profile-aroma-card__desc">{aromaType.explanation}</p>
             )}
             <div className="profile-aroma-card__actions">
               <button
                 className="btn btn--outline"
+                style={{ color: aromaColor.color, borderColor: aromaColor.color }}
                 onClick={() =>
                   navigate('/aroma-type-result', {
                     state: {

@@ -13,6 +13,7 @@ export default function AromaTypeSurvey() {
   const [loading, setLoading] = useState(false)
 
   const step = AROMA_TYPE_STEPS[currentStep]
+  const selectedLabel = step.options.find(o => o.value === answers[step.key])?.label ?? null
 
   const handleBack = useCallback(() => {
     if (currentStep > 0) setCurrentStep(prev => prev - 1)
@@ -21,8 +22,10 @@ export default function AromaTypeSurvey() {
 
   useBackButton(handleBack)
 
-  async function handleSelect(value: string) {
-    const newAnswers = { ...answers, [step.key]: value }
+  async function handleSelect(label: string) {
+    const option = step.options.find(o => o.label === label)
+    if (!option) return
+    const newAnswers = { ...answers, [step.key]: option.value }
     setAnswers(newAnswers)
 
     if (currentStep < AROMA_TYPE_STEPS.length - 1) {
@@ -56,8 +59,8 @@ export default function AromaTypeSurvey() {
       <ProgressBar current={currentStep} total={AROMA_TYPE_STEPS.length} />
       <SurveyCard
         question={step.question}
-        options={step.options}
-        selected={answers[step.key] ?? null}
+        options={step.options.map(o => o.label)}
+        selected={selectedLabel}
         onSelect={handleSelect}
       />
     </div>

@@ -9,6 +9,20 @@ export const TYPE_LABELS: Record<string, string> = {
   reactor:     'Реактивный',
 }
 
+// Maps each aroma type to its CSS custom properties (see :root in styles.css /
+// web/styles.css). Single source of truth so the color logic isn't duplicated
+// between the web profile card and the survey result page.
+export const AROMA_TYPE_COLORS: Record<string, { color: string; tint: string }> = {
+  amplifier:   { color: 'var(--aroma-amplifier)',   tint: 'var(--aroma-amplifier-tint)' },
+  transformer: { color: 'var(--aroma-transformer)', tint: 'var(--aroma-transformer-tint)' },
+  refiner:     { color: 'var(--aroma-refiner)',     tint: 'var(--aroma-refiner-tint)' },
+  reactor:     { color: 'var(--aroma-reactor)',     tint: 'var(--aroma-reactor-tint)' },
+}
+
+export function getAromaTypeColor(type: string): { color: string; tint: string } {
+  return AROMA_TYPE_COLORS[type] ?? { color: 'var(--accent)', tint: 'var(--surface-2)' }
+}
+
 export const FAMILY_LABELS: Record<string, string> = {
   floral:    'Цветочные',
   musky:     'Мускусные',
@@ -30,12 +44,15 @@ interface AromaTypeContentProps {
 export function AromaTypeContent({ result }: AromaTypeContentProps) {
   const { type, explanation, families } = result
   const typeLabel = TYPE_LABELS[type] ?? type
+  const typeColor = getAromaTypeColor(type)
 
   return (
     <>
       <p className="eyebrow">Твой аромотип</p>
-      <h2 className="aroma-type-title">{typeLabel}</h2>
-      <p className="profile">{explanation}</p>
+      <h2 className="aroma-type-title" style={{ color: typeColor.color }}>{typeLabel}</h2>
+      <p className="profile" style={{ borderLeft: `4px solid ${typeColor.color}`, background: typeColor.tint }}>
+        {explanation}
+      </p>
 
       <p className="eyebrow eyebrow-spaced">Рекомендованные семейства</p>
       <div className="aroma-families">

@@ -19,6 +19,16 @@
   --text-muted:   #8c7b78;
   --border:       #e8dbd7;
 
+  /* Aroma type accent colors — mirrors web/styles.css, kept in sync */
+  --aroma-amplifier:        #b8452f;
+  --aroma-amplifier-tint:   #f6e2da;
+  --aroma-transformer:      #6f4f76;
+  --aroma-transformer-tint: #ece2ee;
+  --aroma-refiner:          #4f7a77;
+  --aroma-refiner-tint:     #e1ecea;
+  --aroma-reactor:          #4a3b6b;
+  --aroma-reactor-tint:     #e4e0ee;
+
   --font-serif: 'Cormorant Garamond', Georgia, serif;
   --font-sans:  'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 
