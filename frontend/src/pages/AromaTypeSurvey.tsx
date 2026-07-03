@@ -5,6 +5,7 @@ import { useBackButton } from '../hooks/useTelegram'
 import ProgressBar from '../components/ProgressBar'
 import SurveyCard from '../components/SurveyCard'
 import { postAromaTypeSurvey } from '../api/aromaType'
+import { AROMA_TYPE_UPDATED_EVENT } from '../constants/events'
 
 export default function AromaTypeSurvey() {
   const navigate = useNavigate()
@@ -34,6 +35,10 @@ export default function AromaTypeSurvey() {
       setLoading(true)
       try {
         const result = await postAromaTypeSurvey(newAnswers)
+        // Invalidate the web app's cached aroma type (see AromaTypeContext) so
+        // Home/Catalog/Profile pick up the fresh result instead of stale data.
+        // No-op in the TMA build, which has no listener for this event.
+        window.dispatchEvent(new Event(AROMA_TYPE_UPDATED_EVENT))
         navigate('/aroma-type-result', { state: { result } })
       } catch {
         navigate('/')

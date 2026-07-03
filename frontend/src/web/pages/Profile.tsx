@@ -2,20 +2,20 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { telegramLogin } from '../../api/auth'
-import { getWebAromaType } from '../../api/aromaType'
+import { useAromaType } from '../context/AromaTypeContext'
 import { FlowerLogoIcon } from '../components/icons'
 import { TYPE_LABELS, getAromaTypeColor } from '../../pages/AromaTypeResult'
-import type { TelegramUser, AromaTypeResponse } from '../../types/api'
+import type { TelegramUser } from '../../types/api'
 
 const BOT_NAME: string = (import.meta.env.VITE_TG_BOT_NAME as string | undefined) ?? 'AromaTypeBot'
 
 export function Profile() {
   const navigate = useNavigate()
   const { user, login, logout } = useAuth()
+  const { aromaType, loading: aromaLoading } = useAromaType()
   const loginRef = useRef<HTMLDivElement>(null)
   const [authError, setAuthError] = useState<string | null>(null)
   const [authLoading, setAuthLoading] = useState(false)
-  const [aromaType, setAromaType] = useState<AromaTypeResponse | null>(null)
 
   // Handle redirect-based auth: Telegram appends params to the URL after auth
   useEffect(() => {
@@ -68,12 +68,6 @@ export function Profile() {
     return () => {
       if (container.contains(script)) container.removeChild(script)
     }
-  }, [user])
-
-  // Fetch aroma type when user is logged in
-  useEffect(() => {
-    if (!user) return
-    getWebAromaType().then(setAromaType).catch(() => {})
   }, [user])
 
   if (!user) {
@@ -132,13 +126,13 @@ export function Profile() {
 
       {/* ── Аромотип секция ─────────────────────────────────── */}
       <div className="profile-aroma-section">
-        {aromaType === null && (
+        {aromaLoading && (
           <>
             <p className="profile-section-title">Аромотип</p>
             <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>Загрузка…</p>
           </>
         )}
-        {aromaType !== null && !aromaType.has_result && (
+        {!aromaLoading && aromaType !== null && !aromaType.has_result && (
           <>
             <p className="profile-section-title">Аромотип</p>
             <div className="profile-menu">
@@ -157,7 +151,7 @@ export function Profile() {
             </div>
           </>
         )}
-        {aromaType !== null && aromaType.has_result && aromaType.type && aromaColor && (
+        {!aromaLoading && aromaType !== null && aromaType.has_result && aromaType.type && aromaColor && (
           <div
             className="profile-aroma-card"
             style={{

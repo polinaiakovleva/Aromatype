@@ -1,16 +1,16 @@
 import { useEffect, useState, useMemo, useRef, useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { listPerfumesPaged } from '../../api/perfumes'
-import { getWebAromaType } from '../../api/aromaType'
 import { PerfumeCard } from '../components/PerfumeCard'
 import { Loader } from '../components/Loader'
 import { SearchEmptyIcon } from '../components/icons'
 import { useAuth } from '../context/AuthContext'
 import { useFavorites } from '../context/FavoritesContext'
+import { useAromaType } from '../context/AromaTypeContext'
 import { getAromaTypeColor } from '../../pages/AromaTypeResult'
-import type { Perfume, AromaTypeResponse } from '../../types/api'
+import type { Perfume } from '../../types/api'
 
-const PAGE_SIZE = 24
+const PAGE_SIZE = 40
 
 const GENDER_FILTERS = [
   { label: 'Все',     value: '' },
@@ -24,12 +24,14 @@ const SCROLL_KEY = 'catalog_scroll'
 export function Catalog() {
   const { user } = useAuth()
   const { favIds, toggle: toggleFav } = useFavorites()
+  const { aromaType } = useAromaType()
   const [searchParams, setSearchParams] = useSearchParams()
   const [perfumes, setPerfumes] = useState<Perfume[]>([])
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
-  const [aromaType, setAromaType] = useState<AromaTypeResponse | null>(null)
+  const [loadError, setLoadError] = useState(false)
+  const [loadMoreError, setLoadMoreError] = useState(false)
   const mainRef = useRef<HTMLElement>(null)
   const sentinelRef = useRef<HTMLDivElement>(null)
 
@@ -56,8 +58,8 @@ export function Catalog() {
   useEffect(() => { perfumesRef.current = perfumes }, [perfumes])
 
   const loadPage = useCallback((offset: number, append: boolean, limit = PAGE_SIZE) => {
-    if (offset === 0) setLoading(true)
-    else setLoadingMore(true)
+    if (offset === 0) { setLoading(true); setLoadError(false) }
+    else { setLoadingMore(true); setLoadMoreError(false) }
 
     listPerfumesPaged(limit, offset)
       .then(({ items, total }) => {
@@ -65,7 +67,8 @@ export function Catalog() {
         setTotal(total)
       })
       .catch(() => {
-        if (!append) setPerfumes([])
+        if (append) setLoadMoreError(true)
+        else { setPerfumes([]); setLoadError(true) }
       })
       .finally(() => {
         setLoading(false)
@@ -78,11 +81,6 @@ export function Catalog() {
     const saved = savedRaw ? JSON.parse(savedRaw) as { scrollTop: number; count: number } : null
     loadPage(0, false, saved && saved.count > PAGE_SIZE ? saved.count : PAGE_SIZE)
   }, [loadPage])
-
-  useEffect(() => {
-    if (!user) return
-    getWebAromaType().then(setAromaType).catch(() => {})
-  }, [user])
 
   const aromaMatch = useMemo(() => {
     if (!aromaType?.has_result || !aromaType.type) return null
@@ -128,7 +126,7 @@ export function Catalog() {
 
   useEffect(() => {
     const sentinel = sentinelRef.current
-    if (!sentinel || !hasMore || loading) return
+    if (!sentinel || !hasMore || loading || loadMoreError) return
 
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -140,7 +138,7 @@ export function Catalog() {
     )
     observer.observe(sentinel)
     return () => observer.disconnect()
-  }, [hasMore, loading, loadingMore, perfumes.length, loadPage])
+  }, [hasMore, loading, loadingMore, loadMoreError, perfumes.length, loadPage])
 
   return (
     <main className="page" ref={mainRef}>
@@ -180,6 +178,15 @@ export function Catalog() {
 
       {loading ? (
         <Loader text="Загружаем каталог…" />
+      ) : loadError ? (
+        <div className="empty-state">
+          <span className="empty-state__icon"><SearchEmptyIcon /></span>
+          <p className="empty-state__title">Не удалось загрузить каталог</p>
+          <p className="empty-state__sub">Проверь соединение и попробуй ещё раз</p>
+          <button className="btn btn--outline" style={{ marginTop: 12 }} onClick={() => loadPage(0, false)}>
+            Повторить
+          </button>
+        </div>
       ) : filtered.length === 0 ? (
         <div className="empty-state">
           <span className="empty-state__icon"><SearchEmptyIcon /></span>
@@ -202,8 +209,17 @@ export function Catalog() {
           </div>
 
           {hasMore && (
-            <div ref={sentinelRef} style={{ display: 'flex', justifyContent: 'center', marginTop: 24, marginBottom: 8, minHeight: 40 }}>
-              {loadingMore && <Loader text="Загружаем ещё…" />}
+            <div ref={sentinelRef} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 24, marginBottom: 8, minHeight: 40 }}>
+              {loadingMore ? (
+                <Loader text="Загружаем ещё…" />
+              ) : loadMoreError ? (
+                <>
+                  <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>Не удалось загрузить ещё товары</p>
+                  <button className="btn btn--outline" onClick={() => loadPage(perfumes.length, true)}>
+                    Повторить
+                  </button>
+                </>
+              ) : null}
             </div>
           )}
         </>

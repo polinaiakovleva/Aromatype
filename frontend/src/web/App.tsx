@@ -3,6 +3,7 @@ import { Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { CartProvider } from './context/CartContext'
 import { FavoritesProvider } from './context/FavoritesContext'
+import { AromaTypeProvider } from './context/AromaTypeContext'
 import { Header } from './components/Header'
 import { BottomNav } from './components/BottomNav'
 import { CartSheet } from './components/CartSheet'
@@ -43,11 +44,13 @@ function Layout() {
 export function WebApp() {
   return (
     <AuthProvider>
-      <CartProvider>
-        <FavoritesProvider>
-          <Layout />
-        </FavoritesProvider>
-      </CartProvider>
+      <AromaTypeProvider>
+        <CartProvider>
+          <FavoritesProvider>
+            <Layout />
+          </FavoritesProvider>
+        </CartProvider>
+      </AromaTypeProvider>
     </AuthProvider>
   )
 }
