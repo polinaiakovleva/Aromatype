@@ -1,0 +1,42 @@
+{
+  "projectId": "2e86a4f2-d8a3-4194-92c3-ce3b7118a584",
+  "shape": "package",
+  "pkg": "aromatype",
+  "globalName": "AromaType",
+  "srcDir": "src/web/components",
+  "cssEntry": "src/web/styles.css",
+  "extraFonts": ["../../../.design-sync/fonts-src/fonts.css"],
+  "readmeHeader": ".design-sync/conventions.md",
+  "extraEntries": [
+    "react-router-dom",
+    "./src/web/context/AuthContext.tsx",
+    "./src/web/context/CartContext.tsx"
+  ],
+  "overrides": {
+    "CartSheet": { "cardMode": "single", "viewport": "480x800" }
+  },
+  "provider": {
+    "component": "MemoryRouter",
+    "inner": {
+      "component": "AuthProvider",
+      "inner": {
+        "component": "CartProvider"
+      }
+    }
+  },
+  "componentSrcMap": {
+    "PerfumeCard": "src/web/components/PerfumeCard.tsx",
+    "Header": "src/web/components/Header.tsx",
+    "BottomNav": "src/web/components/BottomNav.tsx",
+    "CartSheet": "src/web/components/CartSheet.tsx",
+    "NotesBubbles": "src/web/components/NotesBubbles.tsx",
+    "Loader": "src/web/components/Loader.tsx",
+    "BottleIcon": "src/web/components/icons.tsx",
+    "BagIcon": "src/web/components/icons.tsx",
+    "HeartOutlineIcon": "src/web/components/icons.tsx",
+    "LockIcon": "src/web/components/icons.tsx",
+    "SearchEmptyIcon": "src/web/components/icons.tsx",
+    "LeafIcon": "src/web/components/icons.tsx",
+    "FlowerLogoIcon": "src/web/components/icons.tsx"
+  }
+}

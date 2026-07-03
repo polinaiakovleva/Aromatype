@@ -11,3 +11,10 @@ body.json
 backend/server
 seed.sh
 .pnpm-store
+
+# design-sync
+.ds-sync/
+ds-bundle/
+.design-sync/.cache/
+.design-sync/learnings/
+.design-sync/node_modules
