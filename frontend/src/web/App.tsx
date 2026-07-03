@@ -4,6 +4,7 @@ import { AuthProvider } from './context/AuthContext'
 import { CartProvider } from './context/CartContext'
 import { FavoritesProvider } from './context/FavoritesContext'
 import { AromaTypeProvider } from './context/AromaTypeContext'
+import { CatalogCacheProvider } from './context/CatalogCacheContext'
 import { Header } from './components/Header'
 import { BottomNav } from './components/BottomNav'
 import { CartSheet } from './components/CartSheet'
@@ -45,11 +46,13 @@ export function WebApp() {
   return (
     <AuthProvider>
       <AromaTypeProvider>
-        <CartProvider>
-          <FavoritesProvider>
-            <Layout />
-          </FavoritesProvider>
-        </CartProvider>
+        <CatalogCacheProvider>
+          <CartProvider>
+            <FavoritesProvider>
+              <Layout />
+            </FavoritesProvider>
+          </CartProvider>
+        </CatalogCacheProvider>
       </AromaTypeProvider>
     </AuthProvider>
   )

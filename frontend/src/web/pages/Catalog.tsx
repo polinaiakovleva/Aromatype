@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo, useRef, useCallback } from 'react'
+import { useEffect, useLayoutEffect, useState, useMemo, useRef, useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { listPerfumesPaged } from '../../api/perfumes'
 import { PerfumeCard } from '../components/PerfumeCard'
@@ -7,6 +7,7 @@ import { SearchEmptyIcon } from '../components/icons'
 import { useAuth } from '../context/AuthContext'
 import { useFavorites } from '../context/FavoritesContext'
 import { useAromaType } from '../context/AromaTypeContext'
+import { useCatalogCache } from '../context/CatalogCacheContext'
 import { getAromaTypeColor } from '../../pages/AromaTypeResult'
 import type { Perfume } from '../../types/api'
 
@@ -19,16 +20,19 @@ const GENDER_FILTERS = [
   { label: 'Унисекс', value: 'унисекс' },
 ]
 
-const SCROLL_KEY = 'catalog_scroll'
-
 export function Catalog() {
   const { user } = useAuth()
   const { favIds, toggle: toggleFav } = useFavorites()
   const { aromaType } = useAromaType()
+  // Ref object living above <Routes> in web/App.tsx — survives the full
+  // unmount/remount React Router does every time we navigate to a product
+  // page and back, so returning to the catalog doesn't mean re-fetching from
+  // offset 0 or losing scroll position. See CatalogCacheContext.tsx.
+  const cache = useCatalogCache()
   const [searchParams, setSearchParams] = useSearchParams()
-  const [perfumes, setPerfumes] = useState<Perfume[]>([])
-  const [total, setTotal] = useState(0)
-  const [loading, setLoading] = useState(true)
+  const [perfumes, setPerfumes] = useState<Perfume[]>(() => cache.current.perfumes)
+  const [total, setTotal] = useState(() => cache.current.total)
+  const [loading, setLoading] = useState(() => !cache.current.loaded)
   const [loadingMore, setLoadingMore] = useState(false)
   const [loadError, setLoadError] = useState(false)
   const [loadMoreError, setLoadMoreError] = useState(false)
@@ -54,17 +58,23 @@ export function Catalog() {
     }, { replace: true })
   }
 
-  const perfumesRef = useRef<Perfume[]>([])
-  useEffect(() => { perfumesRef.current = perfumes }, [perfumes])
-
   const loadPage = useCallback((offset: number, append: boolean, limit = PAGE_SIZE) => {
     if (offset === 0) { setLoading(true); setLoadError(false) }
     else { setLoadingMore(true); setLoadMoreError(false) }
 
     listPerfumesPaged(limit, offset)
       .then(({ items, total }) => {
-        setPerfumes((prev) => append ? [...prev, ...items] : items)
+        if (import.meta.env.DEV) {
+          console.log(`[catalog] fetched ${items.length} item(s) at offset=${offset} (limit=${limit}, total=${total})`)
+        }
+        setPerfumes((prev) => {
+          const next = append ? [...prev, ...items] : items
+          cache.current.perfumes = next
+          return next
+        })
         setTotal(total)
+        cache.current.total = total
+        cache.current.loaded = true
       })
       .catch(() => {
         if (append) setLoadMoreError(true)
@@ -74,38 +84,40 @@ export function Catalog() {
         setLoading(false)
         setLoadingMore(false)
       })
+  }, [cache])
+
+  // Only fetch the first page if we don't already have a cached catalog —
+  // this is what makes returning from a product page instant instead of
+  // showing a full-catalog loading spinner again.
+  useEffect(() => {
+    if (!cache.current.loaded) loadPage(0, false, PAGE_SIZE)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  useEffect(() => {
-    const savedRaw = sessionStorage.getItem(SCROLL_KEY)
-    const saved = savedRaw ? JSON.parse(savedRaw) as { scrollTop: number; count: number } : null
-    loadPage(0, false, saved && saved.count > PAGE_SIZE ? saved.count : PAGE_SIZE)
-  }, [loadPage])
-
-  const aromaMatch = useMemo(() => {
-    if (!aromaType?.has_result || !aromaType.type) return null
-    return { ids: new Set(aromaType.matchingPerfumeIds ?? []), color: getAromaTypeColor(aromaType.type).color }
-  }, [aromaType])
-
-  useEffect(() => {
-    if (loading) return
-    const savedRaw = sessionStorage.getItem(SCROLL_KEY)
-    if (savedRaw && mainRef.current) {
-      const { scrollTop } = JSON.parse(savedRaw) as { scrollTop: number; count: number }
-      mainRef.current.scrollTop = scrollTop
-      sessionStorage.removeItem(SCROLL_KEY)
+  // Restore scroll position exactly once, on mount, if we're rendering from
+  // cache (items already present so the grid has real height to scroll into).
+  // useLayoutEffect avoids a visible jump-then-snap by applying it before paint.
+  useLayoutEffect(() => {
+    if (cache.current.loaded && mainRef.current) {
+      mainRef.current.scrollTop = cache.current.scrollTop
     }
-  }, [loading])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   useEffect(() => {
     const el = mainRef.current
     if (!el) return
     function saveScroll() {
-      sessionStorage.setItem(SCROLL_KEY, JSON.stringify({ scrollTop: el!.scrollTop, count: perfumesRef.current.length }))
+      cache.current.scrollTop = el!.scrollTop
     }
     el.addEventListener('scroll', saveScroll, { passive: true })
     return () => el.removeEventListener('scroll', saveScroll)
-  }, [])
+  }, [cache])
+
+  const aromaMatch = useMemo(() => {
+    if (!aromaType?.has_result || !aromaType.type) return null
+    return { ids: new Set(aromaType.matchingPerfumeIds ?? []), color: getAromaTypeColor(aromaType.type).color }
+  }, [aromaType])
 
   const filtered = useMemo(() => {
     let list = perfumes
