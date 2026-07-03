@@ -22,8 +22,8 @@
   /* Aroma type accent colors — mirrors web/styles.css, kept in sync */
   --aroma-amplifier:        #b8452f;
   --aroma-amplifier-tint:   #f6e2da;
-  --aroma-transformer:      #6f4f76;
-  --aroma-transformer-tint: #ece2ee;
+  --aroma-transformer:      #8a5a1f;
+  --aroma-transformer-tint: #f3e6cf;
   --aroma-refiner:          #4f7a77;
   --aroma-refiner-tint:     #e1ecea;
   --aroma-reactor:          #4a3b6b;
@@ -144,7 +144,10 @@ p, ul { margin: 0; }
 .error-msg   { color: var(--text-muted); margin-bottom: 12px; }
 
 /* ============ Results ============ */
-.results { padding-bottom: 40px; gap: 0; }
+/* Extra bottom padding accounts for the web app's fixed bottom nav bar (this
+   page is shared between TMA and web — see .page in web/styles.css for the
+   same var(--bottom-nav-h) pattern used on other scrollable web screens). */
+.results { padding-bottom: calc(40px + var(--bottom-nav-h, 68px)); gap: 0; }
 .eyebrow {
   font-size: 11px;
   letter-spacing: 0.6px;

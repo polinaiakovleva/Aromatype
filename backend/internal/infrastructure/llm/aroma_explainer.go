@@ -14,12 +14,30 @@ import (
 const aromaSystemPrompt = `Ты — консультант по ароматам. На основе классифицированного аромотипа и ключевых факторов сгенерируй ТОЛЬКО: (1) объяснение на русском языке в 2–3 предложения простым языком, (2) список ровно из 3 рекомендованных семейств ароматов из фиксированного перечня: floral, woody, oriental, aquatic, citrus, musky, leather, gourmand.
 Весь текст в поле explanation — строго на русском языке, БЕЗ единого английского слова и БЕЗ латиницы. Если упоминаешь ароматические семейства внутри explanation — используй только русские названия, никогда не английские ключи:
 floral → цветочный, woody → древесный, oriental → восточный, aquatic → водный/акватический, citrus → цитрусовый, musky → мускусный, leather → кожаный, gourmand → гурманский.
+Название аромотипа дано в сообщении пользователя уже по-русски — используй в explanation ровно это русское название (с падежными окончаниями при необходимости), никогда не английский ключ типа.
 Поле families — строго английские ключи из перечня выше (только они, без перевода).
 Выводи только строгий JSON: {"explanation": "...", "families": ["...","...","..."]}`
 
 var allowedFamilies = map[string]bool{
 	"floral": true, "woody": true, "oriental": true, "aquatic": true,
 	"citrus": true, "musky": true, "leather": true, "gourmand": true,
+}
+
+// aromaTypeRuNames mirrors frontend TYPE_LABELS (src/pages/AromaTypeResult.tsx) —
+// the LLM is given the Russian name so it never echoes the English type key
+// (e.g. "transformer") back into the generated explanation text.
+var aromaTypeRuNames = map[string]string{
+	"amplifier":   "Усилитель",
+	"transformer": "Трансформер",
+	"refiner":     "Утончённый",
+	"reactor":     "Реактивный",
+}
+
+func aromaTypeRuTitle(aromaType string) string {
+	if ru, ok := aromaTypeRuNames[strings.ToLower(aromaType)]; ok {
+		return ru
+	}
+	return strings.ToUpper(aromaType[:1]) + aromaType[1:]
 }
 
 // ExplainAromaType calls the LLM to generate a plain-language explanation and
@@ -30,7 +48,7 @@ func (c *Client) ExplainAromaType(ctx context.Context, aromaType string, topFact
 		return domain.AromaExplanation{}, fmt.Errorf("LLM_API_KEY не задан")
 	}
 
-	title := strings.ToUpper(aromaType[:1]) + aromaType[1:]
+	title := aromaTypeRuTitle(aromaType)
 	userMsg := fmt.Sprintf("Аромотип: %s\nКлючевые факторы: %s", title, strings.Join(topFactors, ", "))
 
 	content, err := c.chatComplete(ctx, aromaSystemPrompt, userMsg)
