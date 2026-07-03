@@ -29,6 +29,7 @@ func (s *AromaTypeService) ClassifyAromaType(answers map[string]string) (AromaTy
 // Returns the classified type, explanation, and up to 5 matching catalogue perfumes.
 func (s *AromaTypeService) Analyze(ctx context.Context, telegramID int64, answers map[string]string) (AromaType, domain.AromaExplanation, []domain.Perfume, error) {
 	aromaType, _ := ScoreSurvey(answers)
+	gender := GenderFromAnswer(answers)
 	factors := topFactors(answers, aromaType)
 
 	explanation, err := s.explainWithRetry(ctx, aromaType, factors)
@@ -43,26 +44,33 @@ func (s *AromaTypeService) Analyze(ctx context.Context, telegramID int64, answer
 			AromaType:   string(aromaType),
 			Explanation: explanation.Explanation,
 			Families:    familiesJSON,
+			Gender:      string(gender),
 		}); saveErr != nil {
 			log.Printf("SaveAromaType telegramID=%d: %v", telegramID, saveErr)
 		}
 	}
 
-	recs := s.recommendByFamilies(ctx, explanation.Families)
+	recs, _ := s.filterAndMatch(ctx, explanation.Families, gender)
 	return aromaType, explanation, recs, nil
 }
 
-// recommendByFamilies fetches all perfumes and returns up to 5 matching given families.
-func (s *AromaTypeService) recommendByFamilies(ctx context.Context, families []string) []domain.Perfume {
+// filterAndMatch fetches the catalog, filters it to perfumes matching the
+// user's gender (or unisex), and derives both the top-5 recommendation slice
+// and the full "matches your aroma type" ID list (used by the catalog marker
+// feature) from the same gender-filtered candidate pool.
+func (s *AromaTypeService) filterAndMatch(ctx context.Context, families []string, gender domain.Gender) ([]domain.Perfume, []int) {
 	if s.perfumes == nil {
-		return nil
+		return nil, nil
 	}
 	all, err := s.perfumes.GetAll(ctx)
 	if err != nil {
-		log.Printf("recommendByFamilies GetAll: %v", err)
-		return nil
+		log.Printf("filterAndMatch GetAll: %v", err)
+		return nil, nil
 	}
-	return MatchPerfumesByFamilies(all, families, 5)
+	candidates := FilterByGender(all, gender)
+	recs := MatchPerfumesByFamilies(candidates, families, 5)
+	matchingIDs := MatchingPerfumeIDs(candidates, families)
+	return recs, matchingIDs
 }
 
 func (s *AromaTypeService) explainWithRetry(ctx context.Context, aromaType AromaType, factors []string) (domain.AromaExplanation, error) {
@@ -81,11 +89,11 @@ func (s *AromaTypeService) explainWithRetry(ctx context.Context, aromaType Aroma
 // topFactors returns the top-2 answer labels that contributed most to the winning type.
 func topFactors(answers map[string]string, winner AromaType) []string {
 	type spec struct {
-		key    string
-		value  string
-		label  string
-		score  int
-		types  []AromaType
+		key   string
+		value string
+		label string
+		score int
+		types []AromaType
 	}
 	specs := []spec{
 		{"skin_feel", "oily", "oily skin", 3, []AromaType{TypeAmplifier}},
@@ -158,18 +166,21 @@ var fallbackExplanations = map[AromaType]domain.AromaExplanation{
 	},
 }
 
-// GetResult returns the stored aroma type result and matching catalogue perfumes.
-// Returns (result, recs, true, nil) if found, (zero, nil, false, nil) if user has no result yet.
-func (s *AromaTypeService) GetResult(ctx context.Context, telegramID int64) (domain.AromaTypeResult, []domain.Perfume, bool, error) {
+// GetResult returns the stored aroma type result, up to 5 recommended perfumes,
+// and the IDs of every catalogue perfume matching the user's aroma type
+// (family + gender) — the latter powers the "подходит твоему аромотипу"
+// catalog marker. Returns (result, recs, matchingIDs, true, nil) if found,
+// (zero, nil, nil, false, nil) if the user has no result yet.
+func (s *AromaTypeService) GetResult(ctx context.Context, telegramID int64) (domain.AromaTypeResult, []domain.Perfume, []int, bool, error) {
 	result, found, err := s.users.GetAromaType(ctx, telegramID)
 	if err != nil || !found {
-		return result, nil, found, err
+		return result, nil, nil, found, err
 	}
 
 	var families []string
 	_ = json.Unmarshal(result.Families, &families)
-	recs := s.recommendByFamilies(ctx, families)
-	return result, recs, true, nil
+	recs, matchingIDs := s.filterAndMatch(ctx, families, domain.Gender(result.Gender))
+	return result, recs, matchingIDs, true, nil
 }
 
 func fallbackExplanation(t AromaType) domain.AromaExplanation {

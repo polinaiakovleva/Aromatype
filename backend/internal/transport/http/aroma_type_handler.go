@@ -77,7 +77,7 @@ func (h *AromaTypeHandler) Get(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	result, recs, found, err := h.service.GetResult(ctx, tgID)
+	result, recs, matchingIDs, found, err := h.service.GetResult(ctx, tgID)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"detail": "Внутренняя ошибка сервера"})
 		return
@@ -92,11 +92,12 @@ func (h *AromaTypeHandler) Get(c *gin.Context) {
 	_ = json.Unmarshal(result.Families, &families)
 
 	c.JSON(http.StatusOK, gin.H{
-		"has_result":      true,
-		"aroma_type":      result.AromaType,
-		"explanation":     result.Explanation,
-		"families":        families,
-		"recommendations": toAromaRecommendationDTOs(recs),
-		"completed_at":    result.CompletedAt,
+		"has_result":           true,
+		"aroma_type":           result.AromaType,
+		"explanation":          result.Explanation,
+		"families":             families,
+		"recommendations":      toAromaRecommendationDTOs(recs),
+		"completed_at":         result.CompletedAt,
+		"matching_perfume_ids": matchingIDs,
 	})
 }

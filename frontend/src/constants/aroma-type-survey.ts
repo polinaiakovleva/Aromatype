@@ -14,6 +14,14 @@ export interface AromaTypeStep {
 // the backend verbatim, with no translation layer in between.
 export const AROMA_TYPE_STEPS: AromaTypeStep[] = [
   {
+    key: 'gender',
+    question: 'Ваш пол?',
+    options: [
+      { label: 'Мужской', value: 'male' },
+      { label: 'Женский', value: 'female' },
+    ],
+  },
+  {
     key: 'skin_feel',
     question: 'Как ощущается твоя кожа через пару часов после умывания без косметики?',
     options: [

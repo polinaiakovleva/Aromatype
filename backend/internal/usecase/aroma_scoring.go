@@ -1,5 +1,7 @@
 package usecase
 
+import "aromatype/internal/domain"
+
 type AromaScores struct {
 	Amplifier   int
 	Transformer int
@@ -16,11 +18,13 @@ const (
 	TypeReactor     AromaType = "reactor"
 )
 
-// ScoreSurvey classifies aroma type from 7 survey answers without LLM.
+// ScoreSurvey classifies aroma type from 8 survey answers without LLM.
 // Keys: skin_feel, temperature, fragrance_longevity, skin_reaction,
 //
-//	hair_color, body_type, sweating
+//	hair_color, body_type, sweating, gender
 //
+// gender does not affect scoring — see GenderFromAnswer — it is only used
+// downstream to filter recommended/matching perfumes.
 // skin_reaction="yes_reacts" is an unconditional override: Reactor wins regardless
 // of all other scores. All axes are still calculated for informational display.
 func ScoreSurvey(answers map[string]string) (AromaType, AromaScores) {
@@ -83,6 +87,22 @@ func ScoreSurvey(answers map[string]string) (AromaType, AromaScores) {
 		return TypeReactor, s
 	}
 	return dominant(s), s
+}
+
+// GenderFromAnswer translates the aroma-type survey's "gender" answer
+// ("male"/"female", the enum values the frontend sends — see
+// frontend/src/constants/aroma-type-survey.ts) into the Russian domain.Gender
+// value stored on perfumes. Returns "" for missing/unrecognized input, which
+// callers treat as "no gender filter".
+func GenderFromAnswer(answers map[string]string) domain.Gender {
+	switch answers["gender"] {
+	case "male":
+		return domain.GenderMale
+	case "female":
+		return domain.GenderFemale
+	default:
+		return ""
+	}
 }
 
 // dominant picks the axis with max score; tie-break: Reactor > Amplifier > Transformer > Refiner.

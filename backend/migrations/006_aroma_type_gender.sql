@@ -1,0 +1,2 @@
+ALTER TABLE users
+    ADD COLUMN IF NOT EXISTS aroma_type_gender VARCHAR(20) NULL;

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { listPerfumes } from '../../api/perfumes'
 import { getWebAromaType } from '../../api/aromaType'
@@ -36,6 +36,7 @@ export function Home() {
 
   const hasAromaType = aromaType?.has_result && aromaType.type
   const typeColor = hasAromaType ? getAromaTypeColor(aromaType.type!) : null
+  const matchingIds = useMemo(() => new Set(aromaType?.matchingPerfumeIds ?? []), [aromaType])
 
   return (
     <main className="page">
@@ -78,7 +79,7 @@ export function Home() {
             <span className="hero__eyebrow">Аромат, подобранный по твоей биологии</span>
             <h1 className="hero__title">Найди свой <em>аромотип</em></h1>
             <p className="hero__sub">
-              Температура кожи, стойкость аромата, реакция на косметику — 7 вопросов
+              Температура кожи, стойкость аромата, реакция на косметику — 8 вопросов
               о твоей физиологии определяют, какие ноты раскроются на тебе лучше всего.
             </p>
             <div className="hero__actions">
@@ -119,7 +120,14 @@ export function Home() {
           </div>
         ) : (
           <div className="catalog-grid">
-            {featured.map((p, i) => <PerfumeCard key={p.id} perfume={p} index={i} />)}
+            {featured.map((p, i) => (
+              <PerfumeCard
+                key={p.id}
+                perfume={p}
+                index={i}
+                aromaMatchColor={hasAromaType && matchingIds.has(p.id) ? typeColor!.color : undefined}
+              />
+            ))}
           </div>
         )}
         {!loading && featured.length > 0 && (

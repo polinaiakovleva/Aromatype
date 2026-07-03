@@ -1,12 +1,14 @@
 import { useEffect, useState, useMemo, useRef, useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { listPerfumesPaged } from '../../api/perfumes'
+import { getWebAromaType } from '../../api/aromaType'
 import { PerfumeCard } from '../components/PerfumeCard'
 import { Loader } from '../components/Loader'
 import { SearchEmptyIcon } from '../components/icons'
 import { useAuth } from '../context/AuthContext'
 import { useFavorites } from '../context/FavoritesContext'
-import type { Perfume } from '../../types/api'
+import { getAromaTypeColor } from '../../pages/AromaTypeResult'
+import type { Perfume, AromaTypeResponse } from '../../types/api'
 
 const PAGE_SIZE = 24
 
@@ -27,6 +29,7 @@ export function Catalog() {
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
+  const [aromaType, setAromaType] = useState<AromaTypeResponse | null>(null)
   const mainRef = useRef<HTMLElement>(null)
   const sentinelRef = useRef<HTMLDivElement>(null)
 
@@ -75,6 +78,16 @@ export function Catalog() {
     const saved = savedRaw ? JSON.parse(savedRaw) as { scrollTop: number; count: number } : null
     loadPage(0, false, saved && saved.count > PAGE_SIZE ? saved.count : PAGE_SIZE)
   }, [loadPage])
+
+  useEffect(() => {
+    if (!user) return
+    getWebAromaType().then(setAromaType).catch(() => {})
+  }, [user])
+
+  const aromaMatch = useMemo(() => {
+    if (!aromaType?.has_result || !aromaType.type) return null
+    return { ids: new Set(aromaType.matchingPerfumeIds ?? []), color: getAromaTypeColor(aromaType.type).color }
+  }, [aromaType])
 
   useEffect(() => {
     if (loading) return
@@ -183,6 +196,7 @@ export function Catalog() {
                 index={i}
                 isFav={favIds.has(p.id)}
                 onFavToggle={user ? toggleFav : undefined}
+                aromaMatchColor={aromaMatch?.ids.has(p.id) ? aromaMatch.color : undefined}
               />
             ))}
           </div>

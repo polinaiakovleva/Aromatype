@@ -8,9 +8,11 @@ interface Props {
   index?: number
   isFav?: boolean
   onFavToggle?: (id: number) => void
+  /** Aroma type accent color (getAromaTypeColor(type).color) — renders the "подходит твоему аромотипу" marker when set. */
+  aromaMatchColor?: string
 }
 
-export function PerfumeCard({ perfume, index = 0, isFav = false, onFavToggle }: Props) {
+export function PerfumeCard({ perfume, index = 0, isFav = false, onFavToggle, aromaMatchColor }: Props) {
   const navigate = useNavigate()
   const alt = index % 2 === 1
 
@@ -32,6 +34,17 @@ export function PerfumeCard({ perfume, index = 0, isFav = false, onFavToggle }: 
           <img src={perfume.image_url} alt={`${perfume.brand} ${perfume.name}`} className="perfume-card__img" loading="lazy" />
         ) : (
           <div className="perfume-card__img-placeholder"><BottleIcon size={40} /></div>
+        )}
+        {aromaMatchColor && (
+          <span
+            className="perfume-card__match-badge"
+            style={{ background: aromaMatchColor }}
+            title="Подходит твоему аромотипу"
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2c0 0-7 8.5-7 13.5A7 7 0 0012 22a7 7 0 007-6.5C19 10.5 12 2 12 2z" />
+            </svg>
+          </span>
         )}
         {onFavToggle && (
           <button

@@ -10,6 +10,7 @@ type AromaExplanation struct {
 type AromaTypeResult struct {
 	AromaType   string
 	Explanation string
-	Families    []byte    // JSON-encoded []string
+	Families    []byte // JSON-encoded []string
+	Gender      string // Gender enum value ("мужской"/"женский"/""), used to filter matched perfumes
 	CompletedAt time.Time
 }

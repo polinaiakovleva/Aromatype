@@ -9,6 +9,7 @@ interface RawAromaTypeResponse {
   explanation?: string
   families?: string[]
   recommendations?: Recommendation[]
+  matching_perfume_ids?: number[]
 }
 
 function mapAromaTypeResponse(raw: RawAromaTypeResponse): AromaTypeResponse {
@@ -18,6 +19,7 @@ function mapAromaTypeResponse(raw: RawAromaTypeResponse): AromaTypeResponse {
     explanation: raw.explanation,
     families: raw.families,
     recommendations: raw.recommendations,
+    matchingPerfumeIds: raw.matching_perfume_ids ?? [],
   }
 }
 
@@ -48,7 +50,7 @@ export async function getWebAromaType(): Promise<AromaTypeResponse> {
 
 /**
  * POST /api/v1/aroma-type/survey — TMA context.
- * Submits 7 answers, returns classified aroma type with explanation, families, and recommendations.
+ * Submits 8 answers, returns classified aroma type with explanation, families, and recommendations.
  */
 export async function postAromaTypeSurvey(answers: Record<string, string>): Promise<AromaTypeResult> {
   const raw = await request<{

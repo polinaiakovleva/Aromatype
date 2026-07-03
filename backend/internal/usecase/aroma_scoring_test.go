@@ -16,9 +16,10 @@ func TestScoreSurvey(t *testing.T) {
 				"temperature":         "warm",           // Amp+2
 				"fragrance_longevity": "strong_all_day", // Amp+2
 				"skin_reaction":       "no_reaction",
-				"hair_color":          "dark",    // Amp+1
-				"body_type":           "heavier", // Amp+2
+				"hair_color":          "dark",       // Amp+1
+				"body_type":           "heavier",    // Amp+2
 				"sweating":            "yes_easily", // Amp+2
+				"gender":              "male",
 			},
 			wantType:   TypeAmplifier,
 			wantScores: AromaScores{Amplifier: 12},
@@ -26,13 +27,14 @@ func TestScoreSurvey(t *testing.T) {
 		{
 			name: "transformer — all transformer signals",
 			answers: map[string]string{
-				"skin_feel":           "normal",  // Trans+3
-				"temperature":         "average", // Trans+2
+				"skin_feel":           "normal",   // Trans+3
+				"temperature":         "average",  // Trans+2
 				"fragrance_longevity": "moderate", // Trans+2
 				"skin_reaction":       "no_reaction",
 				"hair_color":          "other",
 				"body_type":           "athletic", // Amp+1, Trans+1
 				"sweating":            "no",
+				"gender":              "male",
 			},
 			wantType:   TypeTransformer,
 			wantScores: AromaScores{Amplifier: 1, Transformer: 8},
@@ -40,13 +42,14 @@ func TestScoreSurvey(t *testing.T) {
 		{
 			name: "refiner — all refiner signals",
 			answers: map[string]string{
-				"skin_feel":           "dry",  // Ref+3
-				"temperature":         "cool", // Ref+2
+				"skin_feel":           "dry",        // Ref+3
+				"temperature":         "cool",       // Ref+2
 				"fragrance_longevity": "fades_fast", // Ref+2
 				"skin_reaction":       "no_cosmetics",
 				"hair_color":          "other",
 				"body_type":           "lean", // Ref+2
 				"sweating":            "no",
+				"gender":              "male",
 			},
 			wantType:   TypeRefiner,
 			wantScores: AromaScores{Refiner: 9},
@@ -61,6 +64,7 @@ func TestScoreSurvey(t *testing.T) {
 				"hair_color":          "red_blonde", // Reactor+1
 				"body_type":           "",
 				"sweating":            "",
+				"gender":              "male",
 			},
 			wantType:   TypeReactor,
 			wantScores: AromaScores{Reactor: 6},
@@ -75,6 +79,7 @@ func TestScoreSurvey(t *testing.T) {
 				"hair_color":          "red_blonde", // Reactor+1
 				"body_type":           "",
 				"sweating":            "",
+				"gender":              "male",
 			},
 			// Reactor=6 > Amplifier=3
 			wantType:   TypeReactor,
@@ -90,6 +95,7 @@ func TestScoreSurvey(t *testing.T) {
 				"hair_color":          "dark",     // Amp+1
 				"body_type":           "athletic", // Amp+1, Trans+1
 				"sweating":            "",
+				"gender":              "male",
 			},
 			// Amp=4, Trans=4 → tie → Amplifier wins
 			wantType:   TypeAmplifier,
@@ -111,6 +117,7 @@ func TestScoreSurvey(t *testing.T) {
 				"hair_color":          "dark",           // Amp+1
 				"body_type":           "heavier",        // Amp+2
 				"sweating":            "yes_easily",     // Amp+2
+				"gender":              "female",
 			},
 			// Amplifier=12, Reactor=5 on raw points — but override forces Reactor
 			wantType:   TypeReactor,
@@ -126,6 +133,7 @@ func TestScoreSurvey(t *testing.T) {
 				"hair_color":          "dark",
 				"body_type":           "athletic",
 				"sweating":            "yes_easily",
+				"gender":              "male",
 			},
 			wantType:   TypeAmplifier,
 			wantScores: AromaScores{Amplifier: 11, Transformer: 1},

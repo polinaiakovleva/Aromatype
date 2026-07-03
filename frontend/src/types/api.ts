@@ -103,6 +103,8 @@ export interface AromaTypeResponse {
   explanation?: string
   families?: string[]
   recommendations?: Recommendation[]
+  /** IDs of every catalogue perfume matching this user's aroma type (family + gender) — powers the catalog "подходит твоему аромотипу" marker. */
+  matchingPerfumeIds?: number[]
 }
 
 export class ApiError extends Error {
