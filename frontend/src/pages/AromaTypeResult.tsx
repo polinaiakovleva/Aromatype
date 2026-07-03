@@ -16,7 +16,7 @@ export const FAMILY_LABELS: Record<string, string> = {
   woody:     'Древесные',
   citrus:    'Цитрусовые',
   oriental:  'Восточные',
-  green:     'Зелёные',
+  leather:   'Кожаные',
   gourmand:  'Гурманские',
 }
 

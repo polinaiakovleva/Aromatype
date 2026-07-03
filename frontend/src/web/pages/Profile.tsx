@@ -131,65 +131,64 @@ export function Profile() {
 
       {/* ── Аромотип секция ─────────────────────────────────── */}
       <div className="profile-aroma-section">
-        <p className="profile-section-title">Аромотип</p>
         {aromaType === null && (
-          <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>Загрузка…</p>
+          <>
+            <p className="profile-section-title">Аромотип</p>
+            <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>Загрузка…</p>
+          </>
         )}
         {aromaType !== null && !aromaType.has_result && (
-          <button
-            className="profile-menu-item"
-            onClick={() => navigate('/aroma-type-survey')}
-          >
-            <span className="profile-menu-item__icon">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/>
-              </svg>
-            </span>
-            <span className="profile-menu-item__label">Узнать свой аромотип</span>
-            <svg className="profile-menu-item__arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="9 18 15 12 9 6" /></svg>
-          </button>
+          <>
+            <p className="profile-section-title">Аромотип</p>
+            <div className="profile-menu">
+              <button
+                className="profile-menu-item"
+                onClick={() => navigate('/aroma-type-survey')}
+              >
+                <span className="profile-menu-item__icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/>
+                  </svg>
+                </span>
+                <span className="profile-menu-item__label">Узнать свой аромотип</span>
+                <svg className="profile-menu-item__arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="9 18 15 12 9 6" /></svg>
+              </button>
+            </div>
+          </>
         )}
         {aromaType !== null && aromaType.has_result && aromaType.type && (
-          <>
-            <p className="profile-aroma-type-label">
-              Твой аромотип: <strong>{TYPE_LABELS[aromaType.type] ?? aromaType.type}</strong>
-            </p>
-            <button
-              className="profile-menu-item"
-              onClick={() =>
-                navigate('/aroma-type-result', {
-                  state: {
-                    result: {
-                      type: aromaType.type,
-                      explanation: aromaType.explanation ?? '',
-                      families: aromaType.families ?? [],
-                      recommendations: aromaType.recommendations ?? [],
+          <div className="profile-aroma-card">
+            <p className="profile-aroma-card__eyebrow">Твой аромотип</p>
+            <h3 className="profile-aroma-card__title">{TYPE_LABELS[aromaType.type] ?? aromaType.type}</h3>
+            {aromaType.explanation && (
+              <p className="profile-aroma-card__desc">{aromaType.explanation}</p>
+            )}
+            <div className="profile-aroma-card__actions">
+              <button
+                className="btn btn--outline"
+                onClick={() =>
+                  navigate('/aroma-type-result', {
+                    state: {
+                      result: {
+                        type: aromaType.type,
+                        explanation: aromaType.explanation ?? '',
+                        families: aromaType.families ?? [],
+                        recommendations: aromaType.recommendations ?? [],
+                      },
                     },
-                  },
-                })
-              }
-            >
-              <span className="profile-menu-item__icon">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
-                </svg>
-              </span>
-              <span className="profile-menu-item__label">Подробнее</span>
-              <svg className="profile-menu-item__arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="9 18 15 12 9 6" /></svg>
-            </button>
-            <button
-              className="profile-menu-item"
-              onClick={() => navigate('/aroma-type-survey')}
-            >
-              <span className="profile-menu-item__icon">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
-                </svg>
-              </span>
-              <span className="profile-menu-item__label">Пройти заново</span>
-              <svg className="profile-menu-item__arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="9 18 15 12 9 6" /></svg>
-            </button>
-          </>
+                  })
+                }
+              >
+                Подробнее
+              </button>
+              <button
+                className="btn btn--ghost"
+                onClick={() => navigate('/aroma-type-survey')}
+              >
+                Пройти заново
+              </button>
+            </div>
+          </div>
         )}
       </div>
 
