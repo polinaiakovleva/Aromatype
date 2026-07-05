@@ -136,7 +136,7 @@ All tests run automatically in `.gitlab-ci.yml` on every push to `main`.
 | `lychee-check` | Markdown link checking | ✅ |
 | `pages` | Hosted documentation site build/deploy | ✅ |
 
-Latest CI pipeline: [FILL: link to latest green pipeline on main for Sprint 3]
+Latest CI pipeline: [Pipeline #49511](https://gitlab.pg.innopolis.university/n.ionov/aromatype/-/pipelines/49511)
 
 ---
 

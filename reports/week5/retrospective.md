@@ -63,3 +63,8 @@ From the Sprint 2 retrospective, the team committed to:
    significant architectural choice during implementation, open the ADR file in the
    same Sprint, even as a short draft, rather than reconstructing the reasoning later
    during a documentation-focused assignment.
+
+3. **Record Story Points on every issue at creation time**, not just for the largest
+   features — this Sprint's total had to be reconstructed retroactively because several
+   issues (especially Course Tasks and documentation PBIs) were created without an
+   estimate, making Sprint capacity tracking unreliable in real time.

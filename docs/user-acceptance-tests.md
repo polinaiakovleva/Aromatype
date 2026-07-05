@@ -125,7 +125,12 @@ as a stub/simulation; order appears associated with the user's account.
 **Customer:** @pavorkmert (Mark)
 **Recording:** Provided privately to instructors via Moodle.
 
-### Sprint 3 Review — [FILL: date of Sprint 3 Sprint Review]
+### Sprint 3 — Team-verified (customer Sprint Review not held)
+
+The formal Sprint Review with the customer did not take place this Sprint (see
+[reports/week5/sprint-review-summary.md](../reports/week5/sprint-review-summary.md)).
+The results below were produced by internal team verification, not a
+customer-executed session.
 
 | Scenario | Result | Notes |
 |----------|--------|-------|

@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
-## [2.0.0] — [FILL: release date]
+## [2.0.0] — 2026-07-05
 
 ### Added — Aroma Type System v2 (MVP v2)
 

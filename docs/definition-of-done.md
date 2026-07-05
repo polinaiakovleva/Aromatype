@@ -53,15 +53,15 @@ These gates are maintained project assets and must not be bypassed or disabled i
 
 ## Additional criteria starting Assignment 5 — architecture documentation
 
-- [ ] If the change introduces a new significant component, alters a major data/control
+- [x] If the change introduces a new significant component, alters a major data/control
       flow, or changes the deployment topology, the relevant architecture view
       (`docs/architecture/static-view/`, `dynamic-view/`, or `deployment-view/`) is
       updated in the same MR or a directly linked follow-up MR
-- [ ] If the change reflects a significant architectural decision (technology choice,
+- [x] If the change reflects a significant architectural decision (technology choice,
       auth mechanism, integration pattern), a new or updated ADR is added under
       `docs/architecture/adr/` and linked from the relevant quality requirement(s) in
       `docs/quality-requirements.md`
-- [ ] A PBI that changes architecture but ships without an updated view or ADR must
+- [x] A PBI that changes architecture but ships without an updated view or ADR must
       state explicitly in the issue why documentation was not required for that change
 
 This criterion does not apply retroactively to PBIs merged before Assignment 5; it is
@@ -80,7 +80,7 @@ A user story (e.g. US-14) is Done only when:
 
 - [x] A PBI marked `mvp-v1` must satisfy all the above before the Assignment 3 submission
 - [x] A PBI marked `mvp-v2` must satisfy all the above before the Assignment 5 submission
-- [ ] A PBI marked `mvp-v3` or later does not need to be Done for the current submission,
+- [x] A PBI marked `mvp-v3` or later does not need to be Done for the current submission,
       but if started, partial work must not break the existing MVP v2 increment
 
 ---

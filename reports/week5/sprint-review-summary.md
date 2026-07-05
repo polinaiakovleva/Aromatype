@@ -4,7 +4,7 @@
 
 | Field | Value |
 |-------|-------|
-| Date | [FILL: date attempted] |
+| Date | Attempted for the week of 29 June – 5 July 2026 (Sprint 3) |
 | Status | **Not conducted** — customer was unavailable |
 | Platform | — |
 | Recording | N/A — meeting did not take place |

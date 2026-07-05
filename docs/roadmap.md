@@ -9,7 +9,7 @@ issues and milestones for detail rather than duplicating the full backlog — se
 ## Sprint 1 — TMA core flow + Web shop foundation ✅ Done
 
 - **Milestone:** [Sprint 1](https://gitlab.pg.innopolis.university/n.ionov/aromatype/-/milestones/1)
-- **Dates:** [FILL: Sprint 1 dates]
+- **Dates:** 15 June 2026 — 21 June 2026
 - **Sprint Goal:** Deliver the complete TMA recommendation flow integrated with the
   web shop foundation (launch → survey → AI scent profile → recommendations → Buy →
   catalogue → Telegram auth → cart).
@@ -32,7 +32,7 @@ issues and milestones for detail rather than duplicating the full backlog — se
 ## Sprint 3 — Aroma Type System v2 + architecture documentation (current)
 
 - **Milestone:** [Sprint 3](https://gitlab.pg.innopolis.university/n.ionov/aromatype/-/milestones/3)
-- **Dates:** [FILL: Sprint 3 dates]
+- **Dates:** 29 June 2026 — 5 July 2026
 - **Sprint Goal:** Deliver a scientifically-grounded aroma type classification system
   (MVP v2), document the system's architecture (static, dynamic, deployment views and
   ADRs), and respond to Sprint 2 customer feedback on survey methodology and checkout.
