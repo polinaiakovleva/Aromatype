@@ -159,6 +159,15 @@ LLM uptime for a core user flow.
 All Assignment 4 gates remain active and unchanged; no gate was relaxed or removed
 this Sprint.
 
+### Screenshots
+
+![Sprint milestone](./images/sprint-milestone.png)
+![CI pipeline](./images/ci-pipline.png)
+![Release v2.0.0](./images/release-v2.0.0.png)
+![Example reviewed PR](./images/pr-example.png)
+![Sprint Backlog board](./images/board-view.png)
+![Hosted documentation site](./images/hosted-docs.png)
+
 ---
 
 ## Release and Changelog
