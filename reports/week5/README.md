@@ -172,7 +172,7 @@ this Sprint.
 
 ## Release and Changelog
 
-- **SemVer release:** [v2.0.0](https://gitlab.pg.innopolis.university/n.ionov/aromatype/-/releases/v2.0.0)
+- **SemVer release:** [v2.0.0](https://gitlab.pg.innopolis.university/n.ionov/aromatype/-/releases/2.0.0)
 - **Changelog:** [CHANGELOG.md](../../CHANGELOG.md)
 
 ---

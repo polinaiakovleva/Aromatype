@@ -77,7 +77,7 @@ lychee-check:
     entrypoint: [""]
   stage: test
   script:
-    - lychee --config .lycherc.toml "reports/**/*.md" "README.md"
+    - lychee --config .lycherc.toml "docs/**/*.md" "reports/**/*.md" "README.md"
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
   allow_failure: false

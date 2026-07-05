@@ -8,6 +8,7 @@ exclude = [
   "https://www.figma.com",
   "https://gitlab.pg.innopolis.university",
   "pages.pg.innopolis.university",
+  "https://openrouter.ai/api",
 ]
 
 max_retries = 3

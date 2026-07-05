@@ -31,6 +31,15 @@ period as a result. All quality, testing, and delivery work for Sprint 3 was com
 regardless — see [`reports/week5/README.md`](./README.md) for the full delivered
 increment.
 
+Following the missed meeting window, the team reached out to Mark via Telegram this
+week and shared a brief update on the delivered MVP v2 increment. His informal
+response was positive across the board.
+
+This informal exchange does **not** substitute for a recorded Sprint Review with
+explicit, demonstrated approval of the MVP v2 scope and the new aroma type
+methodology specifically. A follow-up call is planned for next week to walk through
+the increment together and obtain that confirmation directly.
+
 ---
 
 ## Sprint Goal reviewed (planned, not yet confirmed with customer)
@@ -94,7 +103,7 @@ this Sprint as a result.
 
 | # | Action | Owner | Due |
 |---|--------|-------|-----|
-| 1 | Reschedule and confirm a new Sprint Review + UAT date with Mark, proposed earlier in the Sprint next time | Nikita | Next Sprint |
+| 1 | Hold the follow-up call next week to demonstrate the increment live and obtain explicit recorded approval of MVP v2 and the aroma type methodology, building on the positive informal feedback already received via Telegram | Nikita | Next Sprint |
 | 2 | Conduct the full Sprint Review with recorded customer-executed UAT for UAT-01–05 | Whole team | Next Sprint |
 | 3 | Obtain explicit recorded approval of MVP v2 and the new aroma type methodology | Nikita | Next Sprint |
 | 4 | Produce `sprint-review-transcript.md` (or notes) once the meeting takes place | Nikita / Madina | After meeting |
