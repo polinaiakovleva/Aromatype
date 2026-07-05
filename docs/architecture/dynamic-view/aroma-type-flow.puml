@@ -1,0 +1,58 @@
+@startuml aroma-type-flow
+title Aroma Type Survey Flow (deterministic scoring, LLM for explanation only)
+
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+skinparam ParticipantPadding 20
+skinparam BoxPadding 10
+
+actor       "User"            as User
+participant "TMA / Web Shop"  as FE
+participant "Go Backend"      as BE
+participant "OpenRouter LLM"  as LLM
+database    "PostgreSQL"      as DB
+
+== Survey Submission ==
+
+User -> FE : Completes 8-question survey\n(skin_feel, temperature, longevity,\nskin_reaction, hair_color, body_type,\nsweating, gender)
+FE -> BE   : POST /aroma-type/survey\n{ answers: {...} }\n(X-Telegram-Init-Data or JWT Bearer)
+
+== Backend: Auth & Deterministic Scoring ==
+
+BE -> BE : Verify request (TMA HMAC\nor JWT, depending on origin)
+BE -> BE : ScoreSurvey(answers)\n— NO LLM call —\nscores 4 axes: Amplifier /\nTransformer / Refiner / Reactor\nskin_reaction="yes_reacts" overrides all
+
+note right of BE
+  Classification is 100% deterministic Go code.
+  The LLM is never asked "what type is this user" —
+  it only explains a result that already exists.
+end note
+
+BE -> DB : persist/read AromaType for user
+
+== LLM: Explanation Text Only ==
+
+BE -> LLM : POST /chat/completions\n{ model: "gpt-4o-mini",\n  prompt: "Аромотип: <type>\n  Ключевые факторы: <topFactors>" }
+
+note right of LLM
+  External dependency, but off the
+  classification path — a timeout here
+  delays explanation text only, not
+  the aroma type itself.
+end note
+
+LLM --> BE : { explanation: "...",\n  families: [3 of allowed set] }
+
+== Backend: Perfume Family Matching ==
+
+BE -> DB : SELECT id, name, brand, accords,\ngender FROM perfumes
+DB --> BE : []Perfume (full catalogue)
+BE -> BE : FilterByGender(all, gender)\nMatchingPerfumeIDs(candidates, families)\n— prefix-stem match on Cyrillic accord stems
+
+== Display ==
+
+BE --> FE : 200 OK\n{ aroma_type, scores, explanation,\n  families: [...], matching_perfume_ids: [...] }
+FE -> FE : Render aroma type profile\n(colors per type, Russian copy)
+FE --> User : Show profile + "matches your\naroma type" markers in catalogue
+
+@enduml

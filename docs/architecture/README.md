@@ -29,14 +29,21 @@ The diagram presents the main internal components of AromaType and their relatio
 **Frontend** is a single Vite bundle that serves two applications from the same build artifact. At runtime, `App.tsx` selects which application to render based on the presence of `Telegram.WebApp.initData` and the `tg_init_data` URL parameter:
 - **TMA Frontend** — the Telegram Mini App (survey flow, recommendation cards). Communicates with the backend using the `X-Telegram-Init-Data` header for authentication.
 - **Web Shop Frontend** — the browser-based shop (catalogue, cart, favourites, product pages). Authenticates via JWT Bearer tokens obtained through the Telegram Login Widget.
+- **CatalogCacheContext** — a ref-based context (not React state, so updates don't re-render) mounted above the router in `web/App.tsx`. It holds the last-loaded perfume list, pagination offset, total count, and scroll position so React Router's full unmount/remount of `Catalog.tsx` on navigation doesn't reset the list to page one or lose scroll position. Added to fix a black-screen/scroll-reset/pagination-restart bug on back-navigation from a product page.
 
 **Go Backend** is structured in three explicit layers following a dependency inversion pattern:
 
 | Layer | Responsibility |
 |---|---|
 | **Transport** (`internal/transport/http`) | HTTP routing (Gin), request binding, middleware (CORS, TMA auth, JWT auth, admin auth), response mapping |
-| **Usecase** (`internal/usecase`) | Business logic — perfume search, LLM recommendation, cart, favourites, orders |
-| **Infrastructure** (`internal/infrastructure`) | PostgreSQL repositories (pgx/v5), OpenRouter LLM client, Telegram verifiers, JWT service, payment stub |
+| **Usecase** (`internal/usecase`) | Business logic — perfume search, LLM recommendation, **aroma type scoring & matching**, cart, favourites, orders |
+| **Infrastructure** (`internal/infrastructure`) | PostgreSQL repositories (pgx/v5), OpenRouter LLM client, OpenRouter aroma-type explainer, Telegram verifiers, JWT service, payment stub |
+
+**Two parallel survey→recommendation paths now exist** in the Usecase layer:
+- **RecommendationService** (legacy) — `POST /api/v1/survey`. Sends the full survey + candidate accords to the LLM, which does the classification itself. Still live, still routed.
+- **AromaTypeService** (current primary flow) — `POST/GET /aroma-type/survey` (TMA and Web, both auth types). Classification (`ScoreSurvey`) is deterministic Go — 4-axis scoring (Amplifier/Transformer/Refiner/Reactor) with an unconditional override when `skin_reaction=yes_reacts`. The LLM (`AromaExplainer`) is called only afterward, only to generate Russian explanation text and pick 3 family labels from a fixed allowlist. `PerfumeFamilies` then matches the catalogue by gender and by accord-family stem (Cyrillic prefix match) to produce the "matches your aroma type" markers shown in the catalogue.
+
+These are two independent code paths, not two versions of the same thing — both are reachable in production today.
 
 Dependencies flow strictly inward: Transport → Usecase → Infrastructure. The domain package (`internal/domain`) defines shared types and errors with no outward dependencies.
 
@@ -70,7 +77,28 @@ The main coupling risk is the shared frontend bundle: TMA and Web Shop share `sr
 
 ## Dynamic View — Sequence Diagrams
 
-### Diagram — Survey & Recommendation Flow
+Two independent survey flows are live in production and are documented separately below. They are not sequential versions of each other — both routes are currently reachable.
+
+### Diagram A — Aroma Type Survey Flow (current primary flow)
+
+Source: [`dynamic-view/aroma-type-flow.puml`](dynamic-view/aroma-type-flow.puml)
+
+![Aroma Type Flow](dynamic-view/aroma-type-flow.svg)
+
+> To regenerate the SVG from the PlantUML source: `plantuml -tsvg docs/architecture/dynamic-view/aroma-type-flow.puml`
+
+This is the flow behind the Sprint's Aroma Type feature (`POST /aroma-type/survey`, both TMA and Web Shop). It is deliberately **not** "LLM classifies everything":
+
+1. **Survey submission** — user answers 8 fixed questions (skin_feel, temperature, longevity, skin_reaction, hair_color, body_type, sweating, gender).
+2. **Auth** — verified per origin (TMA initData HMAC or JWT Bearer), same middleware pattern as elsewhere.
+3. **Deterministic scoring** — `ScoreSurvey()` computes 4 axis scores (Amplifier/Transformer/Refiner/Reactor) in plain Go, no LLM call. `skin_reaction=yes_reacts` is an unconditional override to Reactor.
+4. **LLM call — explanation only** — the already-computed aroma type and its top factors are sent to OpenRouter; the LLM returns Russian explanation text and 3 family labels from a fixed allowlist. It is never asked to classify.
+5. **Family/gender matching** — `FilterByGender` + `MatchingPerfumeIDs` (accord-stem prefix match) run against the full catalogue to mark which perfumes match the user's aroma type.
+6. **Display** — profile screen with per-type colours and catalogue markers.
+
+**Why this matters architecturally:** the LLM is off the classification path entirely. A model outage or slow response delays explanation text and catalogue markers, but never blocks computing the user's aroma type — a materially different availability profile than the legacy flow below.
+
+### Diagram B — Legacy Full-LLM Recommendation Flow
 
 Source: [`dynamic-view/recommend-flow.puml`](dynamic-view/recommend-flow.puml)
 
@@ -78,35 +106,33 @@ Source: [`dynamic-view/recommend-flow.puml`](dynamic-view/recommend-flow.puml)
 
 > To regenerate the SVG from the PlantUML source: `plantuml -tsvg docs/architecture/dynamic-view/recommend-flow.puml`
 
-### What the diagram shows
+This diagram documents `POST /api/v1/survey` (`RecommendationService` / `LLM Client`), which predates the Aroma Type feature and is still routed. It covers seven phases:
 
-The diagram traces the end-to-end flow of a user completing the perfume survey in the Telegram Mini App and receiving AI-generated recommendations. It covers seven distinct phases:
+1. **Survey submission** — the TMA posts free-form survey answers (gender, accord preferences, occasions, budget) to `POST /api/v1/survey` with a Telegram initData header.
+2. **Authentication** — HMAC-SHA256 verification of initData.
+3. **Candidate fetch** — full perfume catalogue queried from PostgreSQL.
+4. **Candidate filtering** — `filterCandidates()` narrows by gender and accord family; falls back to gender-only if fewer than 15 family matches.
+5. **LLM call** — survey answers + candidate accords sent to OpenRouter (`gpt-4o-mini`), which returns a structured scent profile. **Here the LLM does the classification itself** — the opposite division of labour from Diagram A.
+6. **Matching** — `Recommend()` scores candidates by accord overlap with the LLM's profile, selects top-N with reasons.
+7. **Display** — TMA navigates to `/results`.
 
-1. **Survey submission** — the user completes all survey steps (gender, accord preferences, occasions, budget) and the TMA posts the answers to `POST /api/v1/survey` with a Telegram initData header.
-2. **Authentication** — the Go Backend middleware verifies the HMAC-SHA256 signature of initData before any handler code runs.
-3. **Candidate fetch** — the backend queries PostgreSQL for the full perfume catalogue.
-4. **Candidate filtering** — `filterCandidates()` narrows the catalogue by gender and accord family; falls back to gender-only filtering if fewer than 15 family matches are found.
-5. **LLM call** — the backend sends the survey answers and candidate accords to OpenRouter (`gpt-4o-mini`) and receives a structured scent profile.
-6. **Matching** — `Recommend()` scores each candidate by accord overlap with the profile and selects the top-N perfumes with per-perfume reasons.
-7. **Display** — the TMA navigates to `/results` and renders recommendation cards.
+### Why both scenarios matter
 
-### Why this scenario matters
+Diagram B was the original core value proposition and remains live. Diagram A is the Sprint's new primary path and — per the aroma-type profile section now on the homepage — is the one most users hit first. Documenting them separately avoids the earlier diagram implying the LLM is the single point of classification for the whole product, which is no longer true.
 
-This is the core value of AromaType. Every other feature — the catalogue, the cart, the web shop — is peripheral. The survey-to-recommendation flow is what differentiates the product from a generic perfume shop: it uses AI to personalise fragrance selection based on individual taste signals. If this flow is broken or slow, the product has no value proposition.
+### Architectural decisions and integration boundaries these diagrams help reason about
 
-### Architectural decisions and integration boundaries this diagram helps reason about
+**LLM as an external dependency (risk) — different exposure per flow.**
+In Diagram B, OpenRouter is on the critical classification path: a slow/unavailable LLM blocks the entire response. In Diagram A, OpenRouter is called only for explanation text and family labels *after* the aroma type is already known — a timeout there degrades UX (no explanation, no catalogue markers) but never blocks classification. This is a materially better availability posture for the newer flow, achieved without a fallback provider.
 
-**LLM as an external dependency (risk).**
-The call to OpenRouter is the only synchronous external HTTP call in the critical user path. If OpenRouter is slow or unavailable, the entire survey response is blocked. This is a latency and availability risk that is currently unmitigated (no fallback provider, no cached profile). The diagram makes this boundary explicit: everything left of the LLM participant is under our control; everything at the LLM participant and beyond is not.
-
-**QR-01 (latency p95 ≤ 200 ms) is NOT covered by this flow.**
-The 200 ms threshold applies to catalogue and cart endpoints, not to the survey endpoint — the LLM call alone typically takes 1–3 s. This distinction is intentional and documented in `docs/quality-requirements.md`.
+**QR-01 (latency p95 ≤ 200 ms) is NOT covered by either LLM call.**
+The 200 ms threshold applies to catalogue and cart endpoints. Both the legacy survey endpoint and the aroma-type explainer call typically take 1–3 s. This is intentional and documented in `docs/quality-requirements.md`.
 
 **Authentication enforcement at the transport layer.**
-The diagram shows auth verification happening inside the Go Backend before the DB query — this is the middleware pattern described in the static view. The LLM never receives user identity; it only receives survey answers and accord lists, which limits data exposure to the external service.
+Both diagrams show auth verification happening inside the Go Backend before any DB query — the middleware pattern from the static view. Neither LLM call receives user identity.
 
 **PostgreSQL as the single source of truth for perfume data.**
-Candidate filtering and final matching both operate on the in-memory slice returned by the DB query. There is no second DB call after the LLM responds — the scored results come from the same slice. This keeps the matching step fast and avoids a race condition between the catalogue state at LLM-call time and match time.
+In both flows, filtering/matching operate on an in-memory slice from a single DB query — no second query after the LLM responds, avoiding a race between catalogue state at LLM-call time and match time.
 
 ---
 
@@ -147,6 +173,10 @@ AromaType runs as three Docker containers on a single **University VM** (`10.93.
 | Caddy as reverse proxy | Automatic HTTPS (Let's Encrypt), zero-config static file serving, minimal configuration surface. |
 | Internal Docker network | `server` and `db` are not exposed to the public internet; only Caddy has public ports. |
 | No load balancer | Single-replica deployment; horizontal scaling would require a session-less token approach — already satisfied by stateless JWTs. |
+
+### Known limitation
+
+`docker-compose.yml` (dev) and `prod-compose.yml` (prod) diverge on Docker networking: dev publishes `db` on host port `5432:5432` and sets `network: host` at build time for `server`/`caddy`, while prod uses a named internal network (`internal`) with no exposed DB port. This was patched manually post-hoc (see `7027efe fix(devops): add network to docker compose`, `880e0f2 fix: additional fix for deploy`) rather than designed upfront. No topology change results — both still resolve to the three-container layout above — but the dev/prod compose files are not a straight diff of each other and should be reconciled if a fourth container is ever added.
 
 ---
 

@@ -1,4 +1,5 @@
-@startuml AromaType Component Diagram
+@startuml component-diagram
+title AromaType Component Diagram
 
 skinparam componentStyle rectangle
 skinparam backgroundColor #FEFEFE
@@ -41,6 +42,7 @@ package "Docker Host" {
   package "Frontend (Vite Bundle)" {
     component "TMA Frontend\n(React 18 + TypeScript)" as TMA
     component "Web Shop Frontend\n(React 18 + TypeScript)" as WebShop
+    component "CatalogCacheContext\n(ref-based, survives\nroute unmount)" as CatalogCache
     note right of TMA
       Rendered when
       Telegram.WebApp.initData
@@ -60,7 +62,9 @@ package "Docker Host" {
 
     package "Usecase Layer" {
       component "PerfumeService" as PerfumeSvc
-      component "RecommendationService" as RecSvc
+      component "RecommendationService\n(legacy full-LLM survey)" as RecSvc
+      component "AromaTypeService\n(ScoreSurvey + matching)" as AromaSvc
+      component "PerfumeFamilies\nMatcher" as FamiliesMatcher
       component "CartService" as CartSvc
       component "FavoriteService" as FavSvc
       component "OrderService" as OrderSvc
@@ -69,6 +73,7 @@ package "Docker Host" {
     package "Infrastructure Layer" {
       component "PostgresRepos\n(perfume/cart/favorites\n/order/user)" as PgRepos
       component "LLM Client\n(OpenRouter)" as LLMClient
+      component "Aroma Explainer\n(OpenRouter, text only)" as AromaExplainer
       component "Telegram Verifier\n(initData / Login Widget)" as TgVerifier
       component "JWT Service\n(issue / verify)" as JWTSvc
       component "Payment Stub\n(StubProvider)" as PaymentStub
@@ -94,6 +99,7 @@ Caddy --> Router   : reverse proxy /api/** (HTTP)
 ' ── Frontend → Backend ──────────────────────────────────
 TMA     --> Router : HTTPS REST\n(X-Telegram-Init-Data)
 WebShop --> Router : HTTPS REST\n(Authorization: Bearer JWT)
+WebShop --> CatalogCache : reads/writes list,\noffset, scroll pos
 
 ' ── TMA auth ────────────────────────────────────────────
 TMA --> TelegramAPI  : launched via Bot API
@@ -106,6 +112,7 @@ Router --> JWTMiddleware
 Router --> AdminMiddleware
 Router --> PerfumeSvc
 Router --> RecSvc
+Router --> AromaSvc
 Router --> CartSvc
 Router --> FavSvc
 Router --> OrderSvc
@@ -113,6 +120,10 @@ Router --> OrderSvc
 ' ── Usecase → Infrastructure ────────────────────────────
 RecSvc   --> LLMClient
 RecSvc   --> PgRepos
+AromaSvc --> FamiliesMatcher : gender + family\nfiltering, catalogue\nmatch markers
+AromaSvc --> AromaExplainer
+AromaSvc --> PgRepos
+AromaExplainer --> LLM
 PerfumeSvc --> PgRepos
 CartSvc  --> PgRepos
 FavSvc   --> PgRepos

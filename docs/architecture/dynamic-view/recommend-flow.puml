@@ -1,5 +1,5 @@
 @startuml recommend-flow
-title Survey & Recommendation Flow
+title Legacy Survey & Recommendation Flow (POST /api/v1/survey — full-LLM classification, separate from Aroma Type flow)
 
 skinparam sequenceMessageAlign center
 skinparam responseMessageBelowArrow true
