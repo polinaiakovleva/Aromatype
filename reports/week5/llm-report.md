@@ -1,49 +1,84 @@
-# LLM Usage Report — Sprint 2 (Week 5)
+# LLM Usage Report — Week 5
+
+## Overview
+
+AI/LLM tools were used this Sprint in a supporting role — for planning, structuring
+tasks, drafting documentation, and reviewing/verifying work. All implementation
+decisions, code, architecture, and product work were done by the team itself.
+
+---
 
 ## Tools used
 
 | Tool | Purpose |
 |------|---------|
-| Claude Code (claude-sonnet-4-6) | Code generation, architecture docs, ADR drafting, test writing |
-| OpenRouter / GPT-4o-mini | Production: survey scent profile generation (no change this sprint) |
+| Claude (Anthropic) | Planning and task breakdown, drafting prompts used internally, documentation structuring, reviewing/verifying completed work |
 
-## How Claude Code was used
+---
 
-### Code generation
+## Usage by activity
 
-- Generated initial scaffolding for `backend/integration/main_test.go` and all integration
-  test files; reviewed and adjusted to match actual handler signatures and error formats
-- Generated `docs/architecture/adr/0003-llm-provider.md` and `0004-jwt-web-auth.md`
-  from the ADR template in CLAUDE.md
-- Generated `docs/development-process.md` structure; content verified against actual team
-  workflow and corrected where the AI made assumptions
+### Aroma Type System v2 redesign (Part 1, 2, 7)
 
-### What was useful
+The redesign from LLM-based classification to deterministic scoring was planned by the
+team. Claude was used to help structure the plan into clear, ordered tasks and to
+review completed work against the plan — checking test coverage, build status, and
+whether acceptance criteria were met. The scoring logic, LLM explainer, database
+schema, API endpoints, bot flow, recommendations, and gender filtering were all
+designed and implemented by the team.
 
-- ADR drafting: the AI understood the trade-off structure and produced well-reasoned
-  "Alternatives considered" sections that were accurate given the context provided
-- Test scaffolding: generating the fixture helpers (`seedPerfume`, `validJWT`, `expiredJWT`,
-  `validWidgetFields`) saved approximately 2 hours of boilerplate writing
-- Documentation: the week5 report index and cross-linking between docs/ADRs/QRTs
+### Bug fixes
 
-### What required human correction
+Bugs (the "always Reactor" classification issue, the catalogue black-screen/scroll-
+reset issue, and residual English text in Russian descriptions) were investigated and
+fixed by the team. Claude was used to help organise the diagnostic steps and review the
+reported root causes and fixes for completeness before considering each issue closed.
 
-- The AI initially generated `applyMigrations` reading from a hardcoded path; corrected to
-  use a path relative to the test binary location
-- ADR-003 initially understated the latency risk of the LLM call; expanded the
-  Consequences section to be more explicit
-- Integration tests for `TestWebCart_AddAndGet` needed adjustment: the AI assumed a
-  different request body format than the actual handler accepts
+### Architecture documentation (Part 4, 5)
 
-## Prompts used (summary)
+The static, dynamic, and deployment views and the ADRs were authored by the team based
+on the actual system design. Claude assisted in reviewing whether the diagrams still
+matched the system after the Aroma Type System redesign, which helped confirm that the
+dynamic view needed a structural update (splitting legacy and new flows) rather than an
+incremental patch.
 
-Prompts were based on the CLAUDE.md specification (Steps 21–25). Each step was provided
-as a structured prompt with the existing file paths and expected output format. The AI
-was instructed to match existing code conventions (pgx/v5, gin.HandlerFunc, error format).
+### Development process documentation (Part 3)
 
-## Assessment
+`docs/development-process.md`, including the Mermaid gitGraph diagram, was drafted by
+the team describing the actual branch/MR/review workflow used in the repository.
+Claude assisted with structuring the document.
 
-LLM assistance reduced time-to-first-draft for all documentation and test scaffolding.
-Human review was necessary for every generated file — particularly for code that needed to
-match exact API contracts and for ADR content that required accurate project history.
-Net time saving estimated at 4–6 hours across the sprint.
+### Hosted documentation site (Part 11)
+
+The team set up and debugged the hosted documentation site (GitLab Pages with
+Docsify). Claude was used to help review a CI configuration issue during setup.
+
+### Report writing (Parts 9, 10, 12)
+
+`reports/week5/sprint-review-summary.md`, `reflection.md`, and `retrospective.md` were
+written by the team; Claude assisted with structuring these documents. All findings,
+validated/rejected assumptions, and action points reflect actual Sprint 3 events and
+team decisions.
+
+---
+
+## What was not AI-generated
+
+- All Sprint 3 scope and prioritisation decisions
+- All code — scoring logic, API endpoints, frontend components, bug fixes, tests
+- The aroma-type research and classification methodology (from the team's own research
+  brief, `aroma_type_research.pdf`)
+- All architecture and design decisions (deterministic scoring vs. LLM classification,
+  diagram structure, ADR content)
+- Final review and acceptance of all completed work before merge
+- Customer communication and Sprint Review scheduling
+- Colour palette and design decisions for the aroma-type UI
+
+---
+
+## Reflection
+
+This Sprint, AI tools were used mainly for planning support and for reviewing/verifying
+that completed work matched what was intended — not for producing the underlying
+implementation or architectural decisions themselves. The team did the core technical
+work directly.

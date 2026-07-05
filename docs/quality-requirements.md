@@ -36,4 +36,20 @@ Three measurable quality requirements for AromaType, following ISO/IEC 25010.
 - **Threshold**: HTTP 401 with exact error body on every unauthenticated request
 - **Rationale**: Cart and order data is personal; unauthenticated reads are a privacy violation regardless of whether data exists for that user.
 - **Linked QRT**: [QRT-03](quality-requirement-tests.md#qrt-03--protected-routes-reject-unauthenticated-requests)
-- **Related ADR**: [ADR-002 — Telegram-only Authentication](architecture/adr/0002-telegram-auth.md), [ADR-004 — JWT for Web Marketplace Authentication](architecture/adr/0004-jwt-web-auth.md)
+- **Related ADR**: [ADR-002 — Telegram-only Authentication](architecture/adr/0002-telegram-auth.md), [ADR-004 — JWT for Web Marketplace Authentication](architecture/adr/0004-jwt-web-auth.md) — together these cover both authentication paths (Telegram-native and browser/JWT) that this requirement must hold for
+
+---
+
+## ADR Traceability Summary
+
+| ADR | Title | Addresses |
+|---|---|---|
+| [ADR-001](architecture/adr/0001-go-backend.md) | Go + Gin as the Backend Framework | QR-01 |
+| [ADR-002](architecture/adr/0002-telegram-auth.md) | Telegram-only Authentication | QR-03 |
+| [ADR-003](architecture/adr/0003-llm-provider.md) | OpenRouter as LLM Provider | QR-01, QR-02 |
+| [ADR-004](architecture/adr/0004-jwt-web-auth.md) | JWT for Web Marketplace Authentication | QR-03 |
+
+Every quality requirement above links to at least one ADR, and every ADR that
+constrains a measurable quality attribute is reflected here. See
+[docs/architecture/README.md](architecture/README.md) for the full architecture
+index and how these decisions fit into the overall system design.

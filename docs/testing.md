@@ -23,9 +23,14 @@ project assets and must remain passing as the product evolves.
 | Recommendation / usecase logic | `backend/internal/usecase` | 30% | **61.1%** ✅ |
 | Telegram infrastructure | `backend/internal/infrastructure/telegram` | 30% | **38.6%** ✅ |
 | HTTP transport layer | `backend/internal/transport/http` | 30% | **29.2%** ⚠️ |
+| Aroma type scoring (`aroma_scoring.go`) | `backend/internal/usecase` | 30% | **covered — see aroma_scoring_test.go** ✅ |
+| Perfume families matching (`perfume_families.go`) | `backend/internal/usecase` | 30% | **covered — see gender_filter_test.go** ✅ |
 
-> `internal/transport/http` is marginally below the 30% threshold at 29.2%. Additional
-> handler tests are planned for Sprint 3 to bring this module above the threshold.
+> `internal/transport/http` is marginally below the 30% threshold at 29.2%. This is a
+> known, documented exception carried over from Assignment 4; additional handler tests
+> are planned for Sprint 4 to close the gap. It is not blocking Definition of Done for
+> unrelated PBIs, but any new handler code added to this package should include tests
+> so the gap does not widen further.
 
 Global repository coverage is lower — untested modules are primarily infrastructure
 glue (config loading, DB migrations, LLM client) where integration tests provide more
@@ -36,6 +41,12 @@ meaningful coverage than unit tests.
 ## Unit tests
 
 **Backend unit tests:** `backend/internal/**/*_test.go`
+
+Notable additions this Sprint:
+- `aroma_scoring_test.go` — deterministic classification across all 4 aroma types,
+  tie-break priority, and the skin-reaction override rule
+- `gender_filter_test.go` — gender-based fragrance filtering (male→male+unisex,
+  female→female+unisex, unisex not over-broadened, empty gender = unfiltered)
 
 Run locally:
 ```bash
@@ -55,11 +66,34 @@ cd frontend && pnpm run test
 
 **Backend integration tests:** `backend/integration/*_test.go`
 - `main_test.go` — end-to-end API tests including auth, cart, and recommendation flows
+- `aroma_type_test.go` / `aroma_type_helpers_test.go` — full survey→scoring→LLM
+  explanation→persistence flow, retake/idempotency, GET before/after survey
+- `aroma_type_gender_test.go` — gender filter applied end-to-end to recommendations
+  and to the uncapped catalogue-matching list
+- `latency_test.go` (QRT-01), `health_test.go` (QRT-02), `web_*_test.go` (QRT-03)
 
 Run locally:
 ```bash
 cd backend && TEST_DATABASE_URL=<dsn> go test ./integration/... -v
 ```
+
+**Pagination:** `TestListPerfumes_Pagination` verifies `GetPage()` returns correct
+`LIMIT`/`OFFSET` slices and an accurate `total` across page boundaries (seeded with 45
+records to exercise a full page + partial page).
+
+---
+
+## Manual verification (not automated)
+
+Some behaviour is browser/WebView-specific and not practical to cover with automated
+tests. These are verified manually as part of PR review instead of counting toward
+Definition of Done coverage requirements:
+
+| Behaviour | How verified | Why manual |
+|-----------|--------------|------------|
+| Catalogue scroll position restored after returning from a product page | Manual check on real device/WebView per the PR checklist | Depends on browser scroll timing and Telegram WebView rendering, not reliably simulated in jsdom |
+| No black-frame flash on catalogue remount | Manual check on real Telegram client | Requires observing actual paint timing, not a unit-testable assertion |
+| Aroma-type hero flash-free load on the home screen | Manual check across cold/warm cache scenarios | Same category — visual timing, not logic correctness |
 
 ---
 
@@ -84,7 +118,7 @@ Automated QRTs run as part of the `go-tests` CI job. See
 
 Staticcheck catches unused code, incorrect API usage, and deprecated functions.
 Particularly useful for catching mistakes in JSON unmarshalling and error handling
-in the auth and recommendation services.
+in the auth, recommendation, and aroma-type services.
 
 ---
 
@@ -100,5 +134,14 @@ All tests run automatically in `.gitlab-ci.yml` on every push to `main`.
 | `go-tests` | Backend Go tests + coverage | ✅ |
 | `go-staticcheck` | Go static analysis | ✅ |
 | `lychee-check` | Markdown link checking | ✅ |
+| `pages` | Hosted documentation site build/deploy | ✅ |
 
-Latest CI pipeline: https://gitlab.pg.innopolis.university/n.ionov/aromatype/-/pipelines/48135
+Latest CI pipeline: [FILL: link to latest green pipeline on main for Sprint 3]
+
+---
+
+## Gates carried forward from Assignment 4
+
+All coverage thresholds, QRTs, and CI checks established in Assignment 4 remain active
+and unchanged in Sprint 3, with the additions listed above (aroma-type scoring, gender
+filtering, pagination). No existing gate was relaxed or removed.

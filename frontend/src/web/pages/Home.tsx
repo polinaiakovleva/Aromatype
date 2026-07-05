@@ -104,22 +104,24 @@ export function Home() {
         </section>
       )}
 
-      <section className="how-it-works">
-        <div className="how-it-works__step">
-          <span className="how-it-works__num">1</span>
-          <p className="how-it-works__label">Пройди опрос о коже и физиологии</p>
-        </div>
-        <div className="divider" />
-        <div className="how-it-works__step">
-          <span className="how-it-works__num">2</span>
-          <p className="how-it-works__label">Узнай свой аромотип</p>
-        </div>
-        <div className="divider" />
-        <div className="how-it-works__step">
-          <span className="how-it-works__num">3</span>
-          <p className="how-it-works__label">Получи персональные рекомендации</p>
-        </div>
-      </section>
+      {!aromaLoading && !hasAromaType && (
+        <section className="how-it-works">
+          <div className="how-it-works__step">
+            <span className="how-it-works__num">1</span>
+            <p className="how-it-works__label">Пройди опрос о коже и физиологии</p>
+          </div>
+          <div className="divider" />
+          <div className="how-it-works__step">
+            <span className="how-it-works__num">2</span>
+            <p className="how-it-works__label">Узнай свой аромотип</p>
+          </div>
+          <div className="divider" />
+          <div className="how-it-works__step">
+            <span className="how-it-works__num">3</span>
+            <p className="how-it-works__label">Получи персональные рекомендации</p>
+          </div>
+        </section>
+      )}
 
       <section className="section-gap">
         <h2 className="section-title">Новинки</h2>

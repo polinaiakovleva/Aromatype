@@ -7,27 +7,100 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
-## [1.1.0] — 2026-07-01 (MVP v2)
+## [Unreleased]
 
-Customer feedback from Sprint 1 Review (UAT session with @pavorkmert) drove this release.
+---
+
+## [2.0.0] — [FILL: release date]
+
+### Added — Aroma Type System v2 (MVP v2)
+
+- Deterministic aroma type classification (Amplifier, Transformer, Refiner, Reactor)
+  from 8 survey questions, based on the biological/physiological research brief
+  (skin type, temperature, fragrance longevity, skin reaction, hair colour, body type,
+  sweating, gender) — replaces the earlier ad-hoc LLM-based classification
+- LLM restricted to generating plain-language explanations and family recommendations
+  only — no longer on the critical path for classification, improving fault tolerance
+- Concrete fragrance recommendations matched by scent family and gender, reusing the
+  existing catalogue matching logic
+- "Matches your aroma type" visual markers on catalogue product cards, shown in the
+  user's aroma-type colour
+- Aroma type persistence across sessions with a "Retake test" option in the profile
+- Gender-based fragrance filtering (male/female/unisex) applied to recommendations and
+  catalogue markers
+- Distinct colour palette per aroma type, consistent with the existing design system
+- Redesigned home screen centred on the aroma type value proposition, replacing the
+  generic "find your perfume" hero
+- Telegram bot welcome message with a generated logo and WebApp deep-link buttons
+  (direct to survey or directly to the shop)
+- Seamless authentication: Telegram identity from the TMA is now propagated to the web
+  shop automatically
+
+### Added — Web Shop
+
+- Checkout flow with a payment stub and order confirmation (US-20)
+- Catalogue pagination (40 items per page) with infinite scroll
+- Catalogue state (loaded items, scroll position) persists across navigation to and
+  from product pages
+
+### Added — Quality and Architecture
+
+- `docs/architecture/README.md` with static (component), dynamic (sequence), and
+  deployment views, using PlantUML diagrams-as-code
+- Four Architecture Decision Records (ADR-001–004) covering backend framework,
+  Telegram authentication, LLM provider choice, and JWT web authentication
+- `docs/development-process.md` documenting the team's git/review workflow with a
+  Mermaid gitGraph diagram
+- Hosted documentation site (GitLab Pages + Docsify)
+- Quality requirements (`docs/quality-requirements.md`) now cross-link to relevant ADRs
+- New automated tests: aroma type scoring (all classification paths and the
+  skin-reaction override rule), gender-based filtering, and catalogue pagination
 
 ### Fixed
 
-- Square fragrance images on recommendation and catalogue cards — images were stretching to
-  fill non-square containers; now use `object-cover` with a fixed aspect ratio (feedback #10)
-- Results screen padding — cards were flush against the viewport edges on mobile (regression)
-- Cart icon in the main navigation now opens the cart sheet directly without a full page
-  reload (feedback #5 — swap cart/favourites placement; cart is now primary nav item)
-
-### Added
-
-- Checkout page with phone number format input — implements the payment stub requested in
-  feedback #9; shows an order confirmation screen after submitting cart items (US-20)
+- Cart no longer persists after logout — correctly scoped to the authenticated session
+- Web shop now opens inside the TMA instead of an external browser
+- Removed duplicate "Retake survey" button and mismatched UI elements from the TMA
+- Catalogue black-screen flash and scroll-position reset when returning from a product
+  page
+- Aroma type descriptions are now consistently in Russian (previously mixed English
+  terms leaked into LLM-generated text and family labels)
+- Aroma type result page no longer visually collides Transformer and Reactor colours
 
 ### Changed
 
-- Navigation order: cart moved to primary nav position; favourites accessible via profile
-  (feedback #5)
+- `docs/roadmap.md`, `docs/definition-of-done.md`, `docs/testing.md`, and
+  `docs/user-acceptance-tests.md` updated to reflect Sprint 3 scope, new critical
+  modules, and two new UAT scenarios (aroma type methodology, checkout)
+
+---
+
+## [1.1.0] — 2026-06-28
+
+### Added — Quality and Testing
+
+- Automated unit tests for backend critical modules: auth service, recommendation service, cart service
+- Automated integration tests: `/recommend` latency (QRT-01), LLM failure handling (QRT-03), cart API
+- Automated unit tests for frontend: survey state management, recommendation card rendering
+- Go staticcheck as additional CI QA check
+- CI pipeline jobs: `go-tests`, `go-staticcheck`, `frontend-tests`, `unit-tests`
+- Coverage reports saved as CI artifacts on every pipeline run
+- `docs/quality-requirements.md` — three quality requirements (QR-01: latency, QR-02: auth security, QR-03: fault tolerance)
+- `docs/quality-requirement-tests.md` — automated QRT definitions and CI evidence
+- `docs/testing.md` — testing strategy, critical modules, coverage targets
+- `docs/user-acceptance-tests.md` — three UAT scenarios with Sprint 1 Review execution results
+- Updated `docs/definition-of-done.md` — added CI, automated tests, and coverage requirements
+
+### Changed — TMA
+
+- Seamless authentication: TMA Telegram identity is now automatically propagated to the web shop — users no longer need to log in separately on the web shop after entering via the Mini App
+- Removed duplicate "Retake survey" button in TMA results screen
+- Removed grey "Go to Shop" button that did not match design system fonts and spacing
+- Removed mismatched blue button that did not fit the colour palette
+
+### Changed — Infrastructure
+
+- Updated `docs/roadmap.md` to reflect Sprint 2 scope and quality work continuity
 
 ---
 
@@ -61,8 +134,7 @@ Customer feedback from Sprint 1 Review (UAT session with @pavorkmert) drove this
 ### Infrastructure
 
 - PostgreSQL `perfume` schema with seeded catalogue of 150 fragrances
-- Go + Gin backend with `/health`, `/recommend`, `/api/v1/perfumes`,
-  `/api/v1/auth/telegram`, and `/api/v1/cart` endpoints
+- Go + Gin backend with `/health`, `/recommend`, `/api/v1/perfumes`, `/api/v1/auth/telegram`, and `/api/v1/cart` endpoints
 - React + TypeScript + Vite + Tailwind frontend for both TMA and web shop
 - Lychee link-checking CI pipeline on the protected default branch
 

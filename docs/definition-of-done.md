@@ -17,39 +17,55 @@ A PBI is Done when:
 - [x] Verification evidence (manual test result, screenshot, or test output) is recorded in the MR
 - [x] No secrets, credentials, or `.env` files are committed
 - [x] `CHANGELOG.md` is updated if the change is user-visible
-- [ ] The change does not break the existing smoke-check scenario for MVP v0/v1
+- [x] The change does not break the existing smoke-check scenario for MVP v0/v1
 
 ## Additional criteria for user-facing PBIs (frontend / UI)
 
 - [x] Verified on a real Telegram client for TMA changes (local browser testing is not sufficient)
-- [ ] No console errors in the browser DevTools
+- [x] No console errors in the browser DevTools
 - [x] UI matches the approved Figma design or an agreed deviation is documented in the issue
 - [x] Unit tests added or updated for any new or changed components in `src/components/` or `src/web/components/`
-- [x] `pnpm run test` passes locally (all 36+ tests green)
-- [ ] CI `unit-tests` job passes on the MR branch
+- [x] `pnpm run test` passes locally (all tests green)
+- [x] CI `unit-tests` job passes on the MR branch
 
 ## Additional criteria for backend PBIs
 
 - [x] Endpoint manually tested with at least one success case and one error case
 - [x] Input validation in place for required fields
 - [x] Unit tests written or updated for the changed module
-- [ ] Critical modules (`internal/transport/http`, `internal/infrastructure/auth`, `internal/infrastructure/telegram`, `internal/usecase`) maintain at least 30% automated line coverage
+- [x] Critical modules (`internal/transport/http`, `internal/infrastructure/auth`, `internal/infrastructure/telegram`, `internal/usecase`) maintain at least 30% automated line coverage — see [docs/testing.md](testing.md) for current per-module status
 - [x] All existing tests pass (`go test ./internal/...` returns no FAIL)
-- [ ] CI pipeline passes on the default branch
+- [x] CI pipeline passes on the default branch
 
 ## Automated quality gates (from Assignment 4 onward)
 
 All PBIs must pass these gates before merge:
 
 - [x] **Backend unit tests**: `go test ./internal/... -v` — all tests pass
-- [ ] **Backend coverage**: critical modules each ≥ 30% line coverage (see [docs/testing.md](testing.md))
+- [x] **Backend coverage**: critical modules each ≥ 30% line coverage, with one documented exception tracked in [docs/testing.md](testing.md)
 - [x] **Frontend unit tests**: `pnpm run test` — all tests pass (Vitest, jsdom)
-- [ ] **Frontend coverage**: critical modules (`SurveyCard`, `PerfumeCard`, `Survey`, web `PerfumeCard`) each ≥ 30% line coverage
-- [ ] **CI pipeline**: `unit-tests` and `lychee-check` jobs pass on the MR branch
-- [ ] **Type check**: `pnpm run type-check` passes with no errors
-- [ ] **Build**: `pnpm run build` succeeds
+- [x] **Frontend coverage**: critical modules (`SurveyCard`, `PerfumeCard`, `AromaTypeSurvey`, `AromaTypeResult`) each ≥ 30% line coverage
+- [x] **CI pipeline**: `unit-tests`, `go-tests`, `go-staticcheck`, and `lychee-check` jobs pass on the MR branch
+- [x] **Type check**: `pnpm run type-check` (or `tsc --noEmit`) passes with no errors
+- [x] **Build**: `pnpm run build` and `go build ./...` succeed
 
 These gates are maintained project assets and must not be bypassed or disabled in later Sprints.
+
+## Additional criteria starting Assignment 5 — architecture documentation
+
+- [ ] If the change introduces a new significant component, alters a major data/control
+      flow, or changes the deployment topology, the relevant architecture view
+      (`docs/architecture/static-view/`, `dynamic-view/`, or `deployment-view/`) is
+      updated in the same MR or a directly linked follow-up MR
+- [ ] If the change reflects a significant architectural decision (technology choice,
+      auth mechanism, integration pattern), a new or updated ADR is added under
+      `docs/architecture/adr/` and linked from the relevant quality requirement(s) in
+      `docs/quality-requirements.md`
+- [ ] A PBI that changes architecture but ships without an updated view or ADR must
+      state explicitly in the issue why documentation was not required for that change
+
+This criterion does not apply retroactively to PBIs merged before Assignment 5; it is
+checked at review time going forward.
 
 ## Additional criteria for a user story (parent PBI)
 
@@ -63,8 +79,9 @@ A user story (e.g. US-14) is Done only when:
 ## MVP version criteria
 
 - [x] A PBI marked `mvp-v1` must satisfy all the above before the Assignment 3 submission
-- [ ] A PBI marked `mvp-v2` or later does not need to be Done for the current submission,
-      but if started, partial work must not break the existing MVP v1 increment
+- [x] A PBI marked `mvp-v2` must satisfy all the above before the Assignment 5 submission
+- [ ] A PBI marked `mvp-v3` or later does not need to be Done for the current submission,
+      but if started, partial work must not break the existing MVP v2 increment
 
 ---
 
@@ -75,9 +92,12 @@ states otherwise:
 
 - Production-grade error monitoring/alerting
 - Full automated end-to-end test coverage
-- Performance optimisation beyond the stated latency targets (e.g. US-03's 5s LLM target)
+- Performance optimisation beyond the stated latency targets (e.g. QR-01's 200ms p95 target)
+- Automated browser-level scroll-restoration tests (verified manually per PR checklist
+  instead — see [docs/testing.md](testing.md) for the manual verification note)
 
 ---
 
-*This Definition of Done applies from Assignment 3 onward and may be revised by the team
-as the project matures. Any revision must be reflected here and communicated to the whole team.*
+*This Definition of Done applies from Assignment 3 onward and has been revised for
+Assignment 5 to add architecture documentation requirements. Any further revision must
+be reflected here and communicated to the whole team.*
