@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { confirmMockPayment } from '../../api/orders'
 
 // MOCK CHECKOUT PAGE — stands in for a real payment gateway's redirect page.
@@ -10,6 +10,7 @@ function formatAmount(cents: number) {
 }
 
 export function MockPayment() {
+  const navigate = useNavigate()
   const [params] = useSearchParams()
   const order = params.get('order') ?? ''
   const amount = Number(params.get('amount') ?? 0)
@@ -21,7 +22,7 @@ export function MockPayment() {
     await new Promise((resolve) => setTimeout(resolve, 2000))
     try {
       await confirmMockPayment(ref)
-      window.location.href = '/orders'
+      navigate('/orders', { replace: true })
     } catch {
       setStatus('error')
     }
