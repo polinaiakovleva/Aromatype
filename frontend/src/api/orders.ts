@@ -35,3 +35,12 @@ export function cancelOrder(orderId: number): Promise<{ ok: boolean }> {
 export function payOrder(orderId: number): Promise<{ confirmation_url: string }> {
   return webRequest<{ confirmation_url: string }>(`/orders/${orderId}/pay`, { method: 'POST' })
 }
+
+// Confirms a mock payment by hitting the same public webhook a real provider
+// would call. Only used by the mock checkout page (see MockProvider on the backend).
+export function confirmMockPayment(providerRef: string): Promise<{ ok: boolean }> {
+  return webRequest<{ ok: boolean }>('/payments/webhook', {
+    method: 'POST',
+    body: { event: 'payment.succeeded', object: { id: providerRef } },
+  })
+}

@@ -35,13 +35,17 @@ func main() {
 	verifier := telegram.NewVerifier(cfg.TelegramBotToken)
 	recommender := llm.NewClient(cfg.LLMAPIKey, cfg.LLMBaseURL, cfg.LLMModel)
 
-	var paymentProvider usecase.PaymentProvider = payment.NewStubProvider()
-	if cfg.YooKassaShopID != "" && cfg.YooKassaSecretKey != "" {
-		paymentProvider = payment.NewYooKassaProvider(cfg.YooKassaShopID, cfg.YooKassaSecretKey)
-	}
 	returnURLBase := cfg.WebOrigin
 	if returnURLBase == "" {
 		returnURLBase = "http://localhost:5173"
+	}
+
+	// PAYMENT_PROVIDER=mock (default) simulates checkout for demo/course purposes.
+	// PAYMENT_PROVIDER=yookassa activates the real gateway once the customer has
+	// registered a merchant account and set YOOKASSA_SHOP_ID/YOOKASSA_SECRET_KEY.
+	var paymentProvider usecase.PaymentProvider = payment.NewMockProvider(returnURLBase)
+	if cfg.PaymentProviderType == "yookassa" && cfg.YooKassaShopID != "" && cfg.YooKassaSecretKey != "" {
+		paymentProvider = payment.NewYooKassaProvider(cfg.YooKassaShopID, cfg.YooKassaSecretKey)
 	}
 
 	catalogService := usecase.NewCatalogService(perfumeRepo)
