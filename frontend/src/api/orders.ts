@@ -31,3 +31,7 @@ export function createOrder(
 export function cancelOrder(orderId: number): Promise<{ ok: boolean }> {
   return webRequest<{ ok: boolean }>(`/orders/${orderId}`, { method: 'DELETE' })
 }
+
+export function payOrder(orderId: number): Promise<{ confirmation_url: string }> {
+  return webRequest<{ confirmation_url: string }>(`/orders/${orderId}/pay`, { method: 'POST' })
+}

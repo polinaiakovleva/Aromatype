@@ -1,7 +1,9 @@
 package integration
 
 import (
+	"bytes"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"testing"
 )
@@ -120,5 +122,114 @@ func TestCreateOrder_NoAuth(t *testing.T) {
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusUnauthorized {
 		t.Fatalf("expected 401, got %d", resp.StatusCode)
+	}
+}
+
+func createTestOrder(t *testing.T, token string, amountCents int) int {
+	t.Helper()
+	pid := seedPerfume(t, testPool)
+	body := map[string]any{
+		"perfume_id":       pid,
+		"amount_cents":     amountCents,
+		"currency":         "RUB",
+		"phone":            "+79991234567",
+		"email":            "test@example.com",
+		"delivery_address": "Москва, ул. Тестовая, д. 1",
+	}
+	resp := postJSON(t, "/api/web/orders", token, body)
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("expected 200, got %d", resp.StatusCode)
+	}
+	var out map[string]any
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	return int(out["order_id"].(float64))
+}
+
+func TestPayOrder_Valid(t *testing.T) {
+	token := validJWT(40010)
+	orderID := createTestOrder(t, token, 9900)
+
+	resp := postJSON(t, fmt.Sprintf("/api/web/orders/%d/pay", orderID), token, nil)
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("expected 200, got %d", resp.StatusCode)
+	}
+	var out map[string]any
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if out["confirmation_url"] == "" || out["confirmation_url"] == nil {
+		t.Fatalf("expected non-empty confirmation_url, got %v", out["confirmation_url"])
+	}
+}
+
+func TestPayOrder_NotOwner(t *testing.T) {
+	owner := validJWT(40011)
+	orderID := createTestOrder(t, owner, 9900)
+
+	intruder := validJWT(40012)
+	resp := postJSON(t, fmt.Sprintf("/api/web/orders/%d/pay", orderID), intruder, nil)
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("expected 404, got %d", resp.StatusCode)
+	}
+}
+
+func TestPayOrder_NoAuth(t *testing.T) {
+	resp := postJSON(t, "/api/web/orders/1/pay", "", nil)
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("expected 401, got %d", resp.StatusCode)
+	}
+}
+
+func TestWebhook_ConfirmsPayment(t *testing.T) {
+	token := validJWT(40013)
+	orderID := createTestOrder(t, token, 9900)
+
+	payResp := postJSON(t, fmt.Sprintf("/api/web/orders/%d/pay", orderID), token, nil)
+	var payOut map[string]any
+	json.NewDecoder(payResp.Body).Decode(&payOut)
+	payResp.Body.Close()
+	confirmationURL := payOut["confirmation_url"].(string)
+	providerRef := confirmationURL[len("https://fake-yookassa.test/pay/"):]
+
+	testPayment.markSucceeded(providerRef)
+
+	webhookBody, _ := json.Marshal(map[string]any{
+		"event":  "payment.succeeded",
+		"object": map[string]any{"id": providerRef, "status": "succeeded"},
+	})
+	req, _ := http.NewRequest(http.MethodPost, srv.URL+"/api/web/payments/webhook", bytes.NewReader(webhookBody))
+	req.Header.Set("Content-Type", "application/json")
+	webhookResp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("webhook request: %v", err)
+	}
+	webhookResp.Body.Close()
+	if webhookResp.StatusCode != http.StatusOK {
+		t.Fatalf("expected 200 from webhook, got %d", webhookResp.StatusCode)
+	}
+
+	ordersResp := getJSON(t, "/api/web/orders", token)
+	defer ordersResp.Body.Close()
+	var ordersOut map[string]any
+	json.NewDecoder(ordersResp.Body).Decode(&ordersOut)
+	orders := ordersOut["orders"].([]any)
+	found := false
+	for _, o := range orders {
+		om := o.(map[string]any)
+		if int(om["id"].(float64)) == orderID {
+			found = true
+			if om["status"] != "paid" {
+				t.Fatalf("expected status=paid, got %v", om["status"])
+			}
+		}
+	}
+	if !found {
+		t.Fatalf("order %d not found in list", orderID)
 	}
 }

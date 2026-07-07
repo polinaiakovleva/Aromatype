@@ -24,6 +24,9 @@ type Config struct {
 	JWTSecret  string
 	WebOrigin  string
 	TMABaseURL string // Mini App base URL; defaults to WebOrigin if unset
+
+	YooKassaShopID    string
+	YooKassaSecretKey string
 }
 
 func Load() *Config {
@@ -38,12 +41,18 @@ func Load() *Config {
 		JWTSecret:        os.Getenv("JWT_SECRET"),
 		WebOrigin:        os.Getenv("WEB_ORIGIN"),
 		TMABaseURL:       getenv("TMA_BASE_URL", os.Getenv("WEB_ORIGIN")),
+
+		YooKassaShopID:    os.Getenv("YOOKASSA_SHOP_ID"),
+		YooKassaSecretKey: os.Getenv("YOOKASSA_SECRET_KEY"),
 	}
 	if cfg.JWTSecret == "" {
 		log.Fatal("JWT_SECRET не задан")
 	}
 	if cfg.WebOrigin == "" {
 		log.Println("WARNING: WEB_ORIGIN не задан, CORS будет разрешён только для localhost")
+	}
+	if cfg.YooKassaShopID == "" || cfg.YooKassaSecretKey == "" {
+		log.Println("WARNING: YOOKASSA_SHOP_ID/YOOKASSA_SECRET_KEY не заданы, оплата заказов будет недоступна")
 	}
 	return cfg
 }

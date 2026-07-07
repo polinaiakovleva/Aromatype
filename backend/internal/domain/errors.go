@@ -20,4 +20,6 @@ var (
 	ErrEmptyOrder = errors.New("order has no items")
 
 	ErrInvalidOrderItem = errors.New("invalid order item")
+
+	ErrOrderNotPending = errors.New("order is not pending")
 )

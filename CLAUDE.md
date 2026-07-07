@@ -1305,3 +1305,55 @@ MVP v2 functionality. Follow the existing scenario format with stable IDs
 - ADRs are immutable once Accepted — create a new superseding ADR instead of editing.
 - `docs/development-process.md` must match actual team workflow, not an idealised description.
 - Never commit `.env`, private credentials, UAT recordings, or Sprint Review recordings to the repo.
+
+---
+
+## Part 5 — Payment integration (supersedes the Part 2 payment stub rule)
+
+**The `PaymentProvider` interface is no longer a placeholder.** Part 2 originally said
+"do not add a payment provider implementation yet — leave a stub interface" and forbade
+importing Stripe/YooKassa packages. That rule is superseded: YooKassa is now integrated
+in test mode via its plain REST API (`net/http` + `encoding/json`, no SDK — the "no SDK"
+half of the old rule still applies). See
+[ADR-005](docs/architecture/adr/0005-yookassa-payment-provider.md) for the full decision
+record.
+
+### Flow — two endpoints, not one
+
+Order creation and payment are separate steps:
+1. `POST /api/web/orders` — unchanged, creates an order in `pending` status.
+2. `POST /api/web/orders/:id/pay` — new. Looks up the order (must belong to the caller
+   and be `pending`), calls YooKassa to create a payment, stores `provider`/`provider_ref`
+   on the order row, and returns `{ "confirmation_url": "..." }`. The frontend redirects
+   the browser there. This step is safely retryable — the client can call it again for
+   the same order if the first attempt failed or the payment session expired.
+3. YooKassa sends `POST /api/web/payments/webhook` (public) with `{event, object:{id}}`.
+   The handler does **not** trust the body — it re-fetches the payment status from
+   YooKassa's `GET /v3/payments/{id}` before touching the database, then maps
+   `succeeded → paid` / `canceled → failed` on the order matched by `provider_ref`.
+4. YooKassa redirects the browser to `return_url` (`{WEB_ORIGIN or http://localhost:5173}/orders`),
+   which re-fetches order state from the backend rather than assuming success from the
+   redirect itself.
+
+### Key files
+
+- `backend/internal/infrastructure/payment/yookassa.go` — `YooKassaProvider`, implements
+  `CreatePayment` and `GetPayment`
+- `backend/internal/infrastructure/payment/stub.go` — fallback when
+  `YOOKASSA_SHOP_ID`/`YOOKASSA_SECRET_KEY` are unset; every call returns an error
+- `backend/internal/usecase/order_service.go` — `Pay` and `ConfirmPayment`
+- `backend/internal/transport/http/order_handler.go` — `Pay` and `Webhook` handlers
+- `.env.example` — `YOOKASSA_SHOP_ID`, `YOOKASSA_SECRET_KEY` (get test values from a
+  YooKassa personal account; test cards are published in YooKassa's docs, e.g.
+  `5555 5555 5555 4444` with any future expiry/CVC)
+
+### Rules
+
+- No YooKassa/Stripe SDK — plain REST via `net/http`, matching the existing
+  `internal/infrastructure/llm` client pattern.
+- Never trust a webhook body's status field directly — always re-fetch from the provider
+  before mutating order state (see ADR-005's rationale: YooKassa does not sign webhooks).
+- `YOOKASSA_SHOP_ID` / `YOOKASSA_SECRET_KEY` live in `.env` only, never committed — same
+  pattern as `TELEGRAM_BOT_TOKEN` and `LLM_API_KEY`.
+- Missing YooKassa credentials must not crash startup — fall back to `StubProvider` and
+  log a warning, same as the existing `WEB_ORIGIN` warning pattern.

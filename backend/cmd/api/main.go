@@ -35,11 +35,20 @@ func main() {
 	verifier := telegram.NewVerifier(cfg.TelegramBotToken)
 	recommender := llm.NewClient(cfg.LLMAPIKey, cfg.LLMBaseURL, cfg.LLMModel)
 
+	var paymentProvider usecase.PaymentProvider = payment.NewStubProvider()
+	if cfg.YooKassaShopID != "" && cfg.YooKassaSecretKey != "" {
+		paymentProvider = payment.NewYooKassaProvider(cfg.YooKassaShopID, cfg.YooKassaSecretKey)
+	}
+	returnURLBase := cfg.WebOrigin
+	if returnURLBase == "" {
+		returnURLBase = "http://localhost:5173"
+	}
+
 	catalogService := usecase.NewCatalogService(perfumeRepo)
 	recommendationService := usecase.NewRecommendationService(perfumeRepo, recommender)
 	cartService := usecase.NewCartService(cartRepo)
 	favoriteService := usecase.NewFavoriteService(favoriteRepo)
-	orderService := usecase.NewOrderService(orderRepo, payment.NewStubProvider())
+	orderService := usecase.NewOrderService(orderRepo, paymentProvider, returnURLBase)
 	aromaTypeService := usecase.NewAromaTypeService(recommender, aromaUserRepo, perfumeRepo)
 
 	jwtSvc := auth.NewService(cfg.JWTSecret)
