@@ -54,7 +54,7 @@ func startAromaTestServer(t *testing.T, explainer usecase.AromaExplainer) *httpt
 		AuthVerifier:   verifier,
 		AdminSecret:    testAdminToken,
 		WebAuth:        transport.NewWebAuthHandler(testBotToken, localJWT, verifier),
-		Order:          transport.NewOrderHandler(usecase.NewOrderService(orderRepo, payment.NewStubProvider())),
+		Order:          transport.NewOrderHandler(usecase.NewOrderService(orderRepo, payment.NewStubProvider(), "http://localhost:5173")),
 		JWTSvc:         localJWT,
 		WebOrigin:      "",
 	}

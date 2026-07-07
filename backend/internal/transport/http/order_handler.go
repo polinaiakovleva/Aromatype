@@ -1,6 +1,7 @@
 package http
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -139,9 +140,50 @@ func (h *OrderHandler) CancelOrder(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"ok": true})
 }
 
+func (h *OrderHandler) Pay(c *gin.Context) {
+	tgID := webTelegramID(c)
+
+	var orderID int
+	if _, err := fmt.Sscan(c.Param("id"), &orderID); err != nil || orderID <= 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"detail": "Неверный id заказа"})
+		return
+	}
+
+	confirmationURL, err := h.orders.Pay(c.Request.Context(), tgID, orderID)
+	if err != nil {
+		switch {
+		case errors.Is(err, domain.ErrOrderNotFound):
+			c.JSON(http.StatusNotFound, gin.H{"detail": "Заказ не найден"})
+		case errors.Is(err, domain.ErrOrderNotPending):
+			c.JSON(http.StatusConflict, gin.H{"detail": "Заказ уже оплачен или отменён"})
+		default:
+			log.Printf("Pay error: %v", err)
+			c.JSON(http.StatusInternalServerError, gin.H{"detail": "Не удалось создать платёж"})
+		}
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"confirmation_url": confirmationURL})
+}
+
 func (h *OrderHandler) Webhook(c *gin.Context) {
 	body, _ := io.ReadAll(c.Request.Body)
 	provider := c.GetHeader("X-Payment-Provider")
 	log.Printf("webhook received, provider: %s, body length: %d", provider, len(body))
+
+	var payload struct {
+		Event  string `json:"event"`
+		Object struct {
+			ID string `json:"id"`
+		} `json:"object"`
+	}
+	if err := json.Unmarshal(body, &payload); err != nil || payload.Object.ID == "" {
+		c.JSON(http.StatusOK, gin.H{"ok": true})
+		return
+	}
+
+	if err := h.orders.ConfirmPayment(c.Request.Context(), payload.Object.ID); err != nil {
+		log.Printf("ConfirmPayment error: %v", err)
+	}
 	c.JSON(http.StatusOK, gin.H{"ok": true})
 }

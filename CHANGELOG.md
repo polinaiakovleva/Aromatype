@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Real YooKassa payment integration (test mode), replacing the payment stub. Orders are
+  paid via a dedicated `POST /api/web/orders/:id/pay` step that returns a YooKassa
+  `confirmation_url`; a `POST /api/web/payments/webhook` endpoint confirms payment by
+  re-fetching status from YooKassa's API rather than trusting the webhook body (ADR-005)
+- "Оплатить" button on the order history page for pending orders, redirecting to the
+  YooKassa checkout page
+
 ---
 
 ## [2.0.0] — 2026-07-05

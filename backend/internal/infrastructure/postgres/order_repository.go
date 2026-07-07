@@ -131,6 +131,38 @@ func (r *OrderRepository) GetByID(ctx context.Context, id int) (domain.Order, er
 	return o, nil
 }
 
+func (r *OrderRepository) GetByIDForUser(ctx context.Context, id int, telegramID int64) (domain.Order, error) {
+	o, err := scanOrderRow(r.pool.QueryRow(ctx, `
+		SELECT id, user_id, status, amount_cents, currency, provider, provider_ref, phone, email, delivery_address, created_at, updated_at
+		FROM orders
+		WHERE id = $1 AND user_id = (SELECT id FROM users WHERE telegram_id = $2)`,
+		id, telegramID,
+	))
+	if err != nil {
+		return domain.Order{}, domain.ErrOrderNotFound
+	}
+	return o, nil
+}
+
+func (r *OrderRepository) GetByProviderRef(ctx context.Context, providerRef string) (domain.Order, error) {
+	o, err := scanOrderRow(r.pool.QueryRow(ctx, `
+		SELECT id, user_id, status, amount_cents, currency, provider, provider_ref, phone, email, delivery_address, created_at, updated_at
+		FROM orders WHERE provider_ref = $1`, providerRef,
+	))
+	if err != nil {
+		return domain.Order{}, domain.ErrOrderNotFound
+	}
+	return o, nil
+}
+
+func (r *OrderRepository) AttachPayment(ctx context.Context, id int, provider, providerRef string) error {
+	_, err := r.pool.Exec(ctx, `
+		UPDATE orders SET provider=$1, provider_ref=$2, updated_at=NOW() WHERE id=$3`,
+		provider, providerRef, id,
+	)
+	return err
+}
+
 func (r *OrderRepository) GetByUser(ctx context.Context, telegramID int64) ([]domain.Order, error) {
 	rows, err := r.pool.Query(ctx, `
 		SELECT id, user_id, status, amount_cents, currency, provider, provider_ref, phone, email, delivery_address, created_at, updated_at

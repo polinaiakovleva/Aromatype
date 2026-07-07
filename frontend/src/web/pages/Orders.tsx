@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { getOrders, cancelOrder } from '../../api/orders'
+import { getOrders, cancelOrder, payOrder } from '../../api/orders'
 import { Loader } from '../components/Loader'
 import { LockIcon } from '../components/icons'
 import type { Order } from '../../types/api'
@@ -30,6 +30,7 @@ export function Orders() {
   const [error, setError] = useState<string | null>(null)
   const [cancelling, setCancelling] = useState<number | null>(null)
   const [confirmingCancel, setConfirmingCancel] = useState<number | null>(null)
+  const [paying, setPaying] = useState<number | null>(null)
 
   function loadOrders() {
     if (!user) return
@@ -52,6 +53,18 @@ export function Orders() {
     } finally {
       setCancelling(null)
       setConfirmingCancel(null)
+    }
+  }
+
+  async function handlePay(orderId: number) {
+    setPaying(orderId)
+    setError(null)
+    try {
+      const { confirmation_url } = await payOrder(orderId)
+      window.location.href = confirmation_url
+    } catch {
+      setError('Не удалось перейти к оплате')
+      setPaying(null)
     }
   }
 
@@ -143,13 +156,22 @@ export function Orders() {
                 </div>
               )}
               {order.status === 'pending' && (
-                <button
-                  className="order-card__cancel"
-                  onClick={() => setConfirmingCancel(order.id)}
-                  disabled={cancelling === order.id}
-                >
-                  {cancelling === order.id ? 'Отменяем…' : 'Отменить заказ'}
-                </button>
+                <div className="order-card__actions">
+                  <button
+                    className="order-card__pay"
+                    onClick={() => void handlePay(order.id)}
+                    disabled={paying === order.id || cancelling === order.id}
+                  >
+                    {paying === order.id ? 'Переходим к оплате…' : 'Оплатить'}
+                  </button>
+                  <button
+                    className="order-card__cancel"
+                    onClick={() => setConfirmingCancel(order.id)}
+                    disabled={cancelling === order.id || paying === order.id}
+                  >
+                    {cancelling === order.id ? 'Отменяем…' : 'Отменить заказ'}
+                  </button>
+                </div>
               )}
             </div>
           ))}

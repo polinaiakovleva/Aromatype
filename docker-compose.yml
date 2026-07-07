@@ -35,6 +35,8 @@ services:
       ADMIN_SECRET: ${ADMIN_SECRET}
       JWT_SECRET: ${JWT_SECRET}
       WEB_ORIGIN: ${WEB_ORIGIN}
+      YOOKASSA_SHOP_ID: ${YOOKASSA_SHOP_ID}
+      YOOKASSA_SECRET_KEY: ${YOOKASSA_SECRET_KEY}
     depends_on:
       db:
         condition: service_healthy

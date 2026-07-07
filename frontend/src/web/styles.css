@@ -1416,9 +1416,14 @@ a { color: inherit; text-decoration: none; }
 .order-card__status--refunded  { background: #e0e7ff; color: #3730a3; }
 .order-card__status--cancelled { background: #f3f4f6; color: #6b7280; }
 
-.order-card__cancel {
+.order-card__actions {
+  display: flex;
+  gap: 8px;
   margin-top: 10px;
-  width: 100%;
+}
+
+.order-card__cancel {
+  flex: 1;
   padding: 8px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
@@ -1481,6 +1486,24 @@ a { color: inherit; text-decoration: none; }
   margin-top: 12px;
 }
 .confirm-dialog__actions .btn { flex: 1; }
+
+.order-card__actions {
+  display: flex;
+  gap: 8px;
+}
+.order-card__pay {
+  flex: 1;
+  padding: 8px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--accent);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.order-card__pay:hover { background: var(--accent-hover); }
+.order-card__pay:disabled { opacity: 0.5; cursor: not-allowed; }
 
 /* ─── Checkout Page ─── */
 .checkout-page { display: flex; flex-direction: column; gap: 0; }

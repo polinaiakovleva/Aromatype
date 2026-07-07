@@ -23,7 +23,6 @@ import (
 	"aromatype/internal/domain"
 	"aromatype/internal/infrastructure/auth"
 	"aromatype/internal/infrastructure/llm"
-	"aromatype/internal/infrastructure/payment"
 	"aromatype/internal/infrastructure/postgres"
 	"aromatype/internal/infrastructure/telegram"
 	transport "aromatype/internal/transport/http"
@@ -31,12 +30,13 @@ import (
 )
 
 var (
-	srv               *httptest.Server
-	testPool          *pgxpool.Pool
-	jwtSvc            *auth.Service
-	testBotToken      string
-	testAdminToken    string
-	testJWTSecretStr  string
+	srv              *httptest.Server
+	testPool         *pgxpool.Pool
+	jwtSvc           *auth.Service
+	testPayment      *fakePaymentProvider
+	testBotToken     string
+	testAdminToken   string
+	testJWTSecretStr string
 )
 
 func TestMain(m *testing.M) {
@@ -115,7 +115,8 @@ func startTestServer(p *pgxpool.Pool) *httptest.Server {
 	recommendationService := usecase.NewRecommendationService(perfumeRepo, recommender)
 	cartService := usecase.NewCartService(cartRepo)
 	favoriteService := usecase.NewFavoriteService(favoriteRepo)
-	orderService := usecase.NewOrderService(orderRepo, payment.NewStubProvider())
+	testPayment = newFakePaymentProvider()
+	orderService := usecase.NewOrderService(orderRepo, testPayment, "http://localhost:5173")
 	aromaTypeService := usecase.NewAromaTypeService(&stubAromaExplainer{}, aromaUserRepo, perfumeRepo)
 
 	handlers := transport.Handlers{
