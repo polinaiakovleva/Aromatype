@@ -1,5 +1,6 @@
 import './styles.css'
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { CartProvider } from './context/CartContext'
 import { FavoritesProvider } from './context/FavoritesContext'
@@ -19,7 +20,27 @@ import { MockPayment } from './pages/MockPayment'
 import AromaTypeSurvey from '../pages/AromaTypeSurvey'
 import AromaTypeResultPage from '../pages/AromaTypeResult'
 
+// App.tsx's resolveMode() persists the shop/tma choice in localStorage so it
+// survives a reload — but real Telegram WebView navigation has been observed
+// to not reliably carry that over (the URL's own ?mode=shop marker gets
+// dropped by normal client-side navigate() and localStorage alone wasn't
+// enough). Stamping the marker back onto the address bar on every route
+// change makes any future reload, by any mechanism, self-heal straight from
+// the URL — resolveMode() checks the URL before ever consulting storage.
+function useStickyShopModeMarker() {
+  const location = useLocation()
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search)
+    if (params.has('tg_init_data') || params.get('mode') === 'shop') return
+    params.set('mode', 'shop')
+    navigate(`${location.pathname}?${params.toString()}${location.hash}`, { replace: true })
+  }, [location.pathname, location.search, location.hash, navigate])
+}
+
 function Layout() {
+  useStickyShopModeMarker()
   return (
     <div className="app-shell">
       <Header />
