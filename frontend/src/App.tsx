@@ -13,19 +13,36 @@ import { WebApp } from './web/App'
 // query strings along), while window.Telegram.WebApp.initData is still truthy
 // for the whole Mini App session regardless of path — so without persistence
 // this would flip back to TMAApp, whose routes don't include the shop pages.
-// sessionStorage survives reloads of the same WebView tab, so we pin the
-// decision made on first load and never re-derive it from a stale URL.
+//
+// An explicit marker in the CURRENT url always wins and is re-persisted —
+// that's how a user can go from survey mode to shop mode (or back) in the
+// same Telegram session. Stored value is only a fallback for when the url
+// has no marker at all (the reload-lost-it case above).
+//
+// localStorage, not sessionStorage: AuthContext.tsx already established this
+// precedent for the same reason (JWT/user needs to survive whatever Telegram's
+// WebView does between navigations — sessionStorage does not reliably).
 const STORAGE_KEY = 'app_mode'
 
 function resolveMode(): 'shop' | 'tma' {
-  const stored = sessionStorage.getItem(STORAGE_KEY)
-  if (stored === 'shop' || stored === 'tma') return stored
-
   const params = new URLSearchParams(window.location.search)
-  const isShopMode = params.has('tg_init_data') || params.get('mode') === 'shop'
-  const isTMA = Boolean(window.Telegram?.WebApp?.initData) && !isShopMode
-  const mode = isTMA ? 'tma' : 'shop'
-  sessionStorage.setItem(STORAGE_KEY, mode)
+  const hasMarker = params.has('tg_init_data') || params.has('mode')
+
+  let mode: 'shop' | 'tma'
+  if (hasMarker) {
+    const isShopMode = params.has('tg_init_data') || params.get('mode') === 'shop'
+    const isTMA = Boolean(window.Telegram?.WebApp?.initData) && !isShopMode
+    mode = isTMA ? 'tma' : 'shop'
+  } else {
+    const stored = localStorage.getItem(STORAGE_KEY)
+    if (stored === 'shop' || stored === 'tma') {
+      mode = stored
+    } else {
+      mode = window.Telegram?.WebApp?.initData ? 'tma' : 'shop'
+    }
+  }
+
+  localStorage.setItem(STORAGE_KEY, mode)
   return mode
 }
 
