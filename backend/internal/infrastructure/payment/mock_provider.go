@@ -21,9 +21,15 @@ func NewMockProvider(webOrigin string) *MockProvider {
 // CreatePayment returns a link to the frontend's mock checkout page instead of
 // a real gateway. The page "pays" client-side and calls the existing webhook
 // with the returned providerRef, so no other backend code needs to know it's a mock.
+//
+// The order handler's Pay() reaches this via a hard `window.location.href`
+// navigation (same reasoning as returnURL in order_service.go), so this URL
+// needs its own ?mode=shop marker — it's the very first load of the shop
+// tree, before the frontend's own sticky-marker logic ever gets a chance to
+// run.
 func (p *MockProvider) CreatePayment(_ context.Context, amountCents int64, _, _, _ string, metadata map[string]string) (string, string, error) {
 	ref := newIdempotenceKey()
-	confirmationURL := fmt.Sprintf("%s/mock-payment?order=%s&amount=%d&ref=%s", p.webOrigin, metadata["order_id"], amountCents, ref)
+	confirmationURL := fmt.Sprintf("%s/mock-payment?order=%s&amount=%d&ref=%s&mode=shop", p.webOrigin, metadata["order_id"], amountCents, ref)
 	return confirmationURL, ref, nil
 }
 

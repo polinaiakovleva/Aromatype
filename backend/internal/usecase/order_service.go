@@ -51,7 +51,14 @@ func (s *OrderService) Pay(ctx context.Context, telegramID int64, orderID int) (
 	}
 
 	description := fmt.Sprintf("Заказ №%d", order.ID)
-	returnURL := s.returnURLBase + "/orders"
+	// ?mode=shop: the browser lands back on this URL via a hard navigation —
+	// either the provider's own redirect (YooKassa) or the mock page's
+	// confirmation_url — never a client-side SPA transition. The frontend's
+	// TMA-vs-shop router picks its branch from the URL on every fresh load,
+	// and inside Telegram window.Telegram.WebApp.initData is always truthy
+	// regardless of path, so a landing URL with no explicit marker gets
+	// misrouted to the TMA survey tree, which has no /orders route.
+	returnURL := s.returnURLBase + "/orders?mode=shop"
 	metadata := map[string]string{"order_id": strconv.Itoa(order.ID)}
 
 	confirmationURL, providerRef, err := s.payment.CreatePayment(ctx, int64(order.AmountCents), order.Currency, description, returnURL, metadata)

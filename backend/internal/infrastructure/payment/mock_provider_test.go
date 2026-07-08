@@ -22,6 +22,9 @@ func TestMockProvider_CreateAndGetPayment(t *testing.T) {
 	if !strings.Contains(url, "order=42") || !strings.Contains(url, "amount=9900") || !strings.Contains(url, "ref="+ref) {
 		t.Fatalf("confirmation url missing expected params: %s", url)
 	}
+	if !strings.Contains(url, "mode=shop") {
+		t.Fatalf("confirmation url missing mode=shop marker (needed so the Telegram Mini App router picks the shop tree on this hard navigation): %s", url)
+	}
 
 	status, _, err := provider.GetPayment(context.Background(), ref)
 	if err != nil {
