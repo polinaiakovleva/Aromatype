@@ -20,6 +20,7 @@ interface CartContextValue {
   increment: (perfumeId: number) => Promise<void>
   decrement: (perfumeId: number) => Promise<void>
   remove: (perfumeId: number) => Promise<void>
+  clear: () => Promise<void>
 }
 
 const CartContext = createContext<CartContextValue | null>(null)
@@ -86,9 +87,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
     await fetchCart()
   }, [fetchCart])
 
+  // No bulk-clear endpoint on the backend — remove every item individually.
+  const clear = useCallback(async () => {
+    await Promise.all(items.map((item) => removeFromCart(item.perfume.id)))
+    await fetchCart()
+  }, [items, fetchCart])
+
   return (
     <CartContext.Provider
-      value={{ items, itemCount, total, open, loading, openCart, closeCart, fetchCart, add, increment, decrement, remove }}
+      value={{ items, itemCount, total, open, loading, openCart, closeCart, fetchCart, add, increment, decrement, remove, clear }}
     >
       {children}
     </CartContext.Provider>

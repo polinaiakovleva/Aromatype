@@ -20,7 +20,7 @@ function normalizePhone(raw: string): string {
 export function Checkout() {
   const navigate = useNavigate()
   const { user } = useAuth()
-  const { items, total } = useCart()
+  const { items, total, clear } = useCart()
   const [phone, setPhone] = useState('+7')
   const [email, setEmail] = useState('')
   const [address, setAddress] = useState('')
@@ -65,6 +65,11 @@ export function Checkout() {
         amount_cents: Math.round(item.perfume.price * item.quantity * 100),
       }))
       await createOrder(orderItems, 'RUB', delivery)
+      try {
+        await clear()
+      } catch {
+        // Order already succeeded — a failed cart cleanup shouldn't block navigation.
+      }
       navigate('/orders', { state: { ordered: true } })
     } catch {
       setError('Не удалось оформить заказ. Попробуйте ещё раз.')
