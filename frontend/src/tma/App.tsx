@@ -17,6 +17,7 @@ export function TMAApp() {
       <Route path="/results"           element={<Results />} />
       <Route path="/aroma-type-survey" element={<AromaTypeSurvey />} />
       <Route path="/aroma-type-result" element={<AromaTypeResultPage />} />
+      <Route path="*" element={<Navigate to="/aroma-type-survey" replace />} />
     </Routes>
   )
 }
