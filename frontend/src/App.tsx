@@ -48,45 +48,6 @@ function resolveMode(): 'shop' | 'tma' {
 
 const mode = resolveMode()
 
-// TEMPORARY DEBUG OVERLAY — remove once the real-Telegram-WebView mode-flip
-// bug is diagnosed. Shows on every screen since real Telegram has no console.
-function ModeDebugOverlay() {
-  let storedValue = 'ERR'
-  try {
-    storedValue = localStorage.getItem(STORAGE_KEY) ?? 'null'
-  } catch (e) {
-    storedValue = `THROW:${e instanceof Error ? e.message : String(e)}`
-  }
-  const hasInitData = Boolean(window.Telegram?.WebApp?.initData)
-  const path = window.location.pathname + window.location.search
-
-  return (
-    <div
-      style={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        zIndex: 999999,
-        background: 'rgba(0,0,0,0.85)',
-        color: '#0f0',
-        fontSize: 10,
-        fontFamily: 'monospace',
-        padding: '4px 6px',
-        pointerEvents: 'none',
-        wordBreak: 'break-all',
-      }}
-    >
-      mode={mode} | localStorage.app_mode={storedValue} | initData={String(hasInitData)} | path={path}
-    </div>
-  )
-}
-
 export default function App() {
-  return (
-    <>
-      <ModeDebugOverlay />
-      {mode === 'tma' ? <TMAApp /> : <WebApp />}
-    </>
-  )
+  return mode === 'tma' ? <TMAApp /> : <WebApp />
 }
