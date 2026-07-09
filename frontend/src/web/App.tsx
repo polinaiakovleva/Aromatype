@@ -27,7 +27,15 @@ import AromaTypeResultPage from '../pages/AromaTypeResult'
 // enough). Stamping the marker back onto the address bar on every route
 // change makes any future reload, by any mechanism, self-heal straight from
 // the URL — resolveMode() checks the URL before ever consulting storage.
-function useStickyShopModeMarker() {
+//
+// This fires on every route change, so it must forward the current
+// location.state along with its own replace — otherwise it races any other
+// navigate(path, { state }) call (AromaTypeSurvey → result, Home/Profile "view
+// result" CTAs, Checkout → orders): that navigation mounts the target page
+// with state present, then this effect immediately replaces the URL again
+// without state, wiping it. That's not hypothetical — it's exactly what was
+// producing a stuck "loading forever" screen after finishing the survey.
+export function useStickyShopModeMarker() {
   const location = useLocation()
   const navigate = useNavigate()
 
@@ -35,7 +43,7 @@ function useStickyShopModeMarker() {
     const params = new URLSearchParams(location.search)
     if (params.has('tg_init_data') || params.get('mode') === 'shop') return
     params.set('mode', 'shop')
-    navigate(`${location.pathname}?${params.toString()}${location.hash}`, { replace: true })
+    navigate(`${location.pathname}?${params.toString()}${location.hash}`, { replace: true, state: location.state })
   }, [location.pathname, location.search, location.hash, navigate])
 }
 

@@ -95,7 +95,17 @@ export default function AromaTypeResultPage() {
   const [fetchDone, setFetchDone] = useState(false)
 
   useEffect(() => {
-    if (state?.result) return
+    // Belt and suspenders: this effect only runs once (empty deps below), so
+    // if state.result is present at mount it must mark the fetch "done" too —
+    // otherwise, if state were ever lost on a later re-render without a fresh
+    // mount (this exact class of bug is what useStickyShopModeMarker's
+    // state-forwarding fix in web/App.tsx addresses), fetchDone would stay
+    // false forever and this page would show a permanent spinner instead of
+    // degrading to the "no data" screen.
+    if (state?.result) {
+      setFetchDone(true)
+      return
+    }
     // window.Telegram.WebApp.initData is truthy for the whole Mini App
     // session regardless of which tree is mounted (see App.tsx's
     // resolveMode()) — it does NOT tell you which auth scheme this session
