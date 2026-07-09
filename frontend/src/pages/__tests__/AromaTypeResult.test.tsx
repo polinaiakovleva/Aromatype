@@ -35,6 +35,7 @@ function renderPage(initialState?: unknown) {
 describe('AromaTypeResultPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    localStorage.clear()
     Object.defineProperty(window, 'Telegram', { value: undefined, writable: true, configurable: true })
   })
 
@@ -47,9 +48,10 @@ describe('AromaTypeResultPage', () => {
     expect(getWebAromaType).not.toHaveBeenCalled()
   })
 
-  it('falls back to fetching the persisted result when state is missing (no Telegram initData)', async () => {
+  it('falls back to the web endpoint when app_mode is "shop", state is missing', async () => {
     const { getWebAromaType, getAromaType } = await import('../../api/aromaType')
     vi.mocked(getWebAromaType).mockResolvedValue(mockResult)
+    localStorage.setItem('app_mode', 'shop')
 
     renderPage(undefined)
 
@@ -58,16 +60,34 @@ describe('AromaTypeResultPage', () => {
     expect(getAromaType).not.toHaveBeenCalled()
   })
 
-  it('uses the TMA endpoint when Telegram initData is present', async () => {
+  it('uses the TMA endpoint when app_mode is "tma"', async () => {
     const { getAromaType, getWebAromaType } = await import('../../api/aromaType')
     vi.mocked(getAromaType).mockResolvedValue(mockResult)
-    ;(window as unknown as { Telegram: unknown }).Telegram = { WebApp: { initData: 'real-init-data' } }
+    localStorage.setItem('app_mode', 'tma')
 
     renderPage(undefined)
 
     await waitFor(() => expect(screen.getByText('Ты усилитель')).toBeInTheDocument())
     expect(getAromaType).toHaveBeenCalledTimes(1)
     expect(getWebAromaType).not.toHaveBeenCalled()
+  })
+
+  // Regression: window.Telegram.WebApp.initData is truthy for the WHOLE Mini
+  // App session regardless of shop/tma mode (Telegram injects it unconditionally).
+  // Using it to pick the endpoint — instead of the already-resolved app_mode —
+  // sent shop-mode users to the TMA-only endpoint, which could hang out a very
+  // long client timeout instead of failing fast, presenting as infinite loading.
+  it('uses the WEB endpoint for a shop-mode session even though Telegram initData is present', async () => {
+    const { getAromaType, getWebAromaType } = await import('../../api/aromaType')
+    vi.mocked(getWebAromaType).mockResolvedValue(mockResult)
+    localStorage.setItem('app_mode', 'shop')
+    ;(window as unknown as { Telegram: unknown }).Telegram = { WebApp: { initData: 'real-init-data' } }
+
+    renderPage(undefined)
+
+    await waitFor(() => expect(screen.getByText('Ты усилитель')).toBeInTheDocument())
+    expect(getWebAromaType).toHaveBeenCalledTimes(1)
+    expect(getAromaType).not.toHaveBeenCalled()
   })
 
   it('shows the "no data" fallback only after the fetch resolves with no result', async () => {

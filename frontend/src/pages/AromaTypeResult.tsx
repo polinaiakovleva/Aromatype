@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom'
 import type { AromaTypeResult } from '../types/api'
 import PerfumeCard from '../components/PerfumeCard'
 import { getAromaType, getWebAromaType } from '../api/aromaType'
+import { isTMAMode } from '../constants/appMode'
 
 export const TYPE_LABELS: Record<string, string> = {
   amplifier:   'Усилитель',
@@ -95,10 +96,18 @@ export default function AromaTypeResultPage() {
 
   useEffect(() => {
     if (state?.result) return
-    const hasInitData = Boolean(window.Telegram?.WebApp?.initData)
-    const fetchResult = hasInitData ? getAromaType : getWebAromaType
+    // window.Telegram.WebApp.initData is truthy for the whole Mini App
+    // session regardless of which tree is mounted (see App.tsx's
+    // resolveMode()) — it does NOT tell you which auth scheme this session
+    // is actually using. Use the same already-resolved signal resolveMode()
+    // does instead, or a shop-mode user would hit the TMA-only endpoint and
+    // wait out a very long client timeout instead of getting a fast answer.
+    const fetchResult = isTMAMode() ? getAromaType : getWebAromaType
+
+    let cancelled = false
     fetchResult()
       .then((res) => {
+        if (cancelled) return
         if (res.has_result && res.type && res.explanation) {
           setFetched({
             type: res.type,
@@ -108,7 +117,12 @@ export default function AromaTypeResultPage() {
           })
         }
       })
-      .finally(() => setFetchDone(true))
+      .finally(() => {
+        if (!cancelled) setFetchDone(true)
+      })
+    return () => {
+      cancelled = true
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 

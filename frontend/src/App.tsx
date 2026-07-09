@@ -1,5 +1,6 @@
 import { TMAApp } from './tma/App'
 import { WebApp } from './web/App'
+import { APP_MODE_STORAGE_KEY } from './constants/appMode'
 
 // Show WebApp (shop) when:
 //   ?tg_init_data=...  — user navigated from within TMA (passes initData in URL)
@@ -22,7 +23,7 @@ import { WebApp } from './web/App'
 // localStorage, not sessionStorage: AuthContext.tsx already established this
 // precedent for the same reason (JWT/user needs to survive whatever Telegram's
 // WebView does between navigations — sessionStorage does not reliably).
-const STORAGE_KEY = 'app_mode'
+const STORAGE_KEY = APP_MODE_STORAGE_KEY
 
 function resolveMode(): 'shop' | 'tma' {
   const params = new URLSearchParams(window.location.search)
