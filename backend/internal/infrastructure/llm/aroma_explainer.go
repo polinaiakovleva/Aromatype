@@ -67,6 +67,16 @@ func parseExplanation(raw string) (domain.AromaExplanation, error) {
 	if strings.TrimSpace(out.Explanation) == "" {
 		return domain.AromaExplanation{}, fmt.Errorf("empty explanation in LLM response")
 	}
+	// The system prompt requires Russian-only explanation text (no brand names
+	// or English words ever belong here — see domain.AromaExplanation). If the
+	// model drifts to English despite the prompt, treat it the same as any
+	// other invalid response: explainWithRetry retries once, then falls back
+	// to fallbackExplanation — which must also be Russian (see
+	// aroma_type_service.go's fallbackExplanations) so the user never sees
+	// English regardless of which path produced the final text.
+	if containsLatinLetters(out.Explanation) {
+		return domain.AromaExplanation{}, fmt.Errorf("LLM explanation contains Latin characters, want Russian-only: %q", out.Explanation)
+	}
 	if len(out.Families) != 3 {
 		return domain.AromaExplanation{}, fmt.Errorf("LLM returned %d families, want 3", len(out.Families))
 	}
@@ -76,6 +86,15 @@ func parseExplanation(raw string) (domain.AromaExplanation, error) {
 		}
 	}
 	return out, nil
+}
+
+func containsLatinLetters(s string) bool {
+	for _, r := range s {
+		if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') {
+			return true
+		}
+	}
+	return false
 }
 
 // chatComplete sends one system+user turn and returns the assistant content string.

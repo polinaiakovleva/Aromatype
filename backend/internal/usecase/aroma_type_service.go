@@ -147,21 +147,27 @@ func topFactors(answers map[string]string, winner AromaType) []string {
 	return out
 }
 
+// Used when the LLM call fails validation (including a Russian-only check —
+// see containsLatinLetters in aroma_explainer.go) after a retry. Must stay
+// Russian-only, same as every real LLM response — this text is
+// indistinguishable from a real explanation to the client, so a language
+// mismatch here reads as a regression in production even though the LLM
+// itself never touched this path.
 var fallbackExplanations = map[AromaType]domain.AromaExplanation{
 	TypeAmplifier: {
-		Explanation: "Your skin chemistry naturally amplifies and projects fragrances, making them louder and longer-lasting on you. Rich, intense scents work best.",
+		Explanation: "Ваша кожа усиливает и раскрывает ароматы, делая их более яркими и стойкими. Лучше всего вам подойдут насыщенные, интенсивные ароматы.",
 		Families:    []string{"oriental", "woody", "musky"},
 	},
 	TypeTransformer: {
-		Explanation: "Your skin subtly transforms fragrances, giving them a unique character. You can wear a wide range of scents and they will adapt beautifully.",
+		Explanation: "Ваша кожа мягко преображает ароматы, придавая им уникальный характер. Вам подойдёт широкий диапазон ароматов — на вашей коже они раскрываются по-новому.",
 		Families:    []string{"floral", "woody", "citrus"},
 	},
 	TypeRefiner: {
-		Explanation: "Your skin refines and softens fragrances, pulling out their most delicate nuances. Light, refined scents shine on you.",
+		Explanation: "Ваша кожа утончает и смягчает ароматы, подчёркивая их самые деликатные оттенки. Вам подойдут лёгкие, изысканные ароматы.",
 		Families:    []string{"floral", "aquatic", "citrus"},
 	},
 	TypeReactor: {
-		Explanation: "Your skin reacts distinctly to fragrances, so selecting hypoallergenic and skin-friendly compositions is key. Gentle, clean scents suit you best.",
+		Explanation: "Ваша кожа заметно реагирует на ароматы, поэтому важно выбирать гипоаллергенные и деликатные композиции. Вам подойдут мягкие, чистые ароматы.",
 		Families:    []string{"aquatic", "citrus", "floral"},
 	},
 }
