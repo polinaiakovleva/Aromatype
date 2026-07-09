@@ -1,23 +1,40 @@
 # AromaType
 
-Telegram Mini App for personalised fragrance recommendations.
-The user fills a 5-question survey; an LLM picks 3 perfumes from the catalogue and
-explains why each one fits — in Russian, in plain language.
+AI-powered personalised fragrance recommendations, built as a Telegram Mini App with
+a companion web shop. The user fills a short survey; the backend classifies an aroma
+type (Amplifier / Transformer / Refiner / Reactor) using a deterministic,
+research-based scoring engine, and an LLM explains the result and matches concrete
+fragrances from the catalogue — in Russian, in plain language. The web shop adds
+browsing, cart, favourites, checkout, and order payment on top of the same backend
+and user accounts.
 
-Includes a web shop with cart and favourites.
+## Access
 
-## Documentation
+| | |
+|---|---|
+| **Telegram bot** | [@aromatype_bot](https://t.me/aromatype_bot) |
+| **Web shop** | http://10.93.26.174 |
+| **Hosted documentation** | http://aromatype-86047c.pages.pg.innopolis.university |
+| **Customer handover status** (access, secrets, transition state) | [docs/customer-handover.md](docs/customer-handover.md) |
 
-Full project documentation is hosted at [aromatype-86047c.pages.pg.innopolis.university](https://aromatype-86047c.pages.pg.innopolis.university)
+Both product access links above should stay reachable for the duration of course
+evaluation — see [docs/customer-handover.md](docs/customer-handover.md) for what's
+currently deployed and who operates it.
+
+## Contributing
+
+- Making a change? Start at [CONTRIBUTING.md](CONTRIBUTING.md).
+- An AI coding agent? Start at [AGENTS.md](AGENTS.md).
 
 ## Stack
 
 | Layer | Technology |
 |---|---|
-| Frontend | React 18, TypeScript, Vite 5 |
+| Frontend | React 18, TypeScript, Vite 5 (two trees: Telegram Mini App + web shop) |
 | Backend | Go 1.25, Gin |
 | Database | PostgreSQL 16 |
 | LLM | OpenRouter → GPT-4o-mini |
+| Payments | YooKassa (test mode) with a mock provider for demo/testing |
 | Reverse proxy | Caddy 2 |
 | Containers | Docker, Docker Compose |
 
@@ -28,47 +45,50 @@ AromaType/
 ├── backend/
 │   ├── Dockerfile
 │   ├── cmd/api/main.go
-│   ├── migrations/001_init.sql
+│   ├── migrations/               # 001_init.sql .. 006_aroma_type_gender.sql
+│   ├── integration/               # integration tests, real DB required
 │   └── internal/
 │       ├── config/
-│       ├── domain/              # entities, errors, validation
-│       ├── infrastructure/      # postgres, llm, telegram
-│       ├── transport/http/      # gin handlers, router, DTOs
-│       └── usecase/             # business logic
+│       ├── domain/                # entities, errors: perfume, cart, order, aroma_type, user
+│       ├── infrastructure/        # postgres, llm, telegram, auth, payment (mock + yookassa)
+│       ├── transport/http/        # gin handlers, router, DTOs (v1 + web + admin routes)
+│       └── usecase/                # business logic
 ├── frontend/
 │   ├── Dockerfile
 │   └── src/
-│       ├── api/                 # fetch client, survey call
-│       ├── components/          # Loader, PerfumeCard, ProgressBar, SurveyCard
-│       ├── constants/           # survey questions
-│       ├── hooks/               # useTelegram
-│       ├── pages/               # Welcome, Survey, Loading, Results
+│       ├── api/                   # fetch clients
+│       ├── components/            # shared UI
+│       ├── tma/                   # Telegram Mini App tree (survey → aroma type)
+│       ├── web/                   # web shop tree (catalogue, cart, checkout, orders, profile)
 │       └── types/
+├── docs/                          # maintained architecture, testing, QR, roadmap, handover docs
+├── reports/                       # weekly Sprint reports
 ├── Caddyfile
-├── docker-compose.yml           # development
-├── prod-compose.yml             # production
-├── perfumes.json                # catalogue seed data (154 perfumes)
+├── docker-compose.yml             # development
+├── prod-compose.yml               # production
+├── perfumes.json                  # catalogue seed data
 ├── .env.example
-├── CLAUDE.md                    # AI assistant context
-└── AGENTS.md                    # AI agent instructions
+├── CONTRIBUTING.md                # human contributor workflow
+├── AGENTS.md                      # AI agent instructions
+└── CLAUDE.md                      # full AI assistant context
 ```
 
 ## Environment variables
 
-Copy `.env.example` to `.env` and fill in all values before starting.
+Copy `.env.example` to `.env` and fill in all values before starting. Full
+descriptions and secret-handling guidance: [docs/customer-handover.md](docs/customer-handover.md#2-environment-variables-configuration-and-secrets).
 
-| Variable | Description | Example |
-|---|---|---|
-| `LLM_API_KEY` | OpenRouter API key | `sk-or-...` |
-| `LLM_BASE_URL` | OpenRouter base URL | `https://openrouter.ai/api/v1` |
-| `LLM_MODEL` | Model identifier | `openai/gpt-4o-mini` |
-| `TELEGRAM_BOT_TOKEN` | Token from @BotFather | `123456:ABC...` |
-| `ADMIN_SECRET` | Bearer token for admin endpoints | `openssl rand -hex 32` |
-| `DB_PASSWORD` | Postgres password | `openssl rand -hex 16` |
-| `DB_USER` | Postgres user | `aromatype` |
-| `DB_NAME` | Postgres database name | `aromatype` |
-| `APP_HOST` | Server IP or domain (production) | `10.93.26.174` |
-| `APP_PORT` | Public HTTP port (production) | `80` |
+| Variable | Description |
+|---|---|
+| `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL` | OpenRouter credentials and model |
+| `TELEGRAM_BOT_TOKEN`, `VITE_TG_BOT_NAME` | Bot token and username from `@BotFather` |
+| `ADMIN_SECRET` | Bearer token for `/admin/*` endpoints |
+| `DB_USER`, `DB_PASSWORD`, `DB_NAME` | Postgres credentials |
+| `JWT_SECRET` | Signs web-shop session tokens (`openssl rand -hex 32`) |
+| `WEB_ORIGIN`, `TMA_BASE_URL` | Public URLs for CORS and payment-return redirects |
+| `PAYMENT_PROVIDER` | `mock` (default) or `yookassa` |
+| `YOOKASSA_SHOP_ID`, `YOOKASSA_SECRET_KEY` | Required only when `PAYMENT_PROVIDER=yookassa` |
+| `APP_HOST`, `APP_PORT` | Server IP/domain and public port (production) |
 
 ## Local development
 
@@ -97,7 +117,6 @@ open http://localhost
 To run only the backend locally (no Docker):
 
 ```bash
-# export vars or source .env
 cd backend
 DB_HOST=localhost go run ./cmd/api
 ```
@@ -111,9 +130,6 @@ pnpm dev    # http://localhost:5173
 ```
 
 ## Deployment
-
-The production compose file disables DB port exposure, adds restart policies,
-and mounts Caddy certificate volumes.
 
 ```bash
 # On the server — first deploy
@@ -129,89 +145,58 @@ curl -X POST http://$APP_HOST/admin/perfumes/bulk \
   -d @perfumes.json
 ```
 
-Subsequent deploys (no volume wipe needed):
+Subsequent deploys (no volume wipe needed for ordinary code changes):
 
 ```bash
 git pull
 docker compose -f prod-compose.yml up --build -d
 ```
 
-To wipe everything and start fresh (⚠️ deletes all data):
-
-```bash
-docker compose -f prod-compose.yml down -v
-# then repeat first deploy steps
-```
+Schema changes require a manual migration run or volume recreation — see
+[docs/customer-handover.md §3](docs/customer-handover.md#3-setup-deployment-recovery-and-verification-steps)
+before wiping data.
 
 ## App flow
 
 ```
-/ (Welcome) → /survey (5 steps) → /loading → /results
+TMA:      / (Welcome) → /survey → /loading → /aroma-type-result
+Web shop: / (Home) → /catalog → cart → /checkout → /orders → pay
 ```
-
-Survey steps: gender → occasion → season → mood → scent families (multi-select).
 
 ## API reference
 
-All routes are under `/api/v1/`. Errors return `{ "detail": "..." }`.
+Errors return `{ "detail": "..." }`. Full route wiring: `backend/internal/transport/http/router.go`.
 
-### Public
+### `/api/v1/*` — TMA + public
 
-| Method | Path | Description |
+| Method | Path | Auth |
 |---|---|---|
-| GET | `/api/v1/health` | Health check |
-| GET | `/api/v1/perfumes` | List all perfumes |
-| GET | `/api/v1/perfumes/:id` | Get single perfume |
-| POST | `/api/v1/survey` | Submit survey → get recommendations |
+| GET | `/health` | public |
+| GET | `/perfumes`, `/perfumes/:id` | public |
+| POST | `/survey` | public |
+| GET/POST/DELETE | `/cart`, `/cart/:id/increment`, `/cart/:id/decrement` | Telegram `X-Telegram-Init-Data` |
+| GET/POST/DELETE | `/favorites`, `/favorites/:id` | Telegram `X-Telegram-Init-Data` |
+| POST | `/aroma-type/survey` | Telegram `X-Telegram-Init-Data` |
+| GET | `/aroma-type` | Telegram `X-Telegram-Init-Data` |
 
-**POST /api/v1/survey** request body:
+### `/api/web/*` — web shop
 
-```json
-{
-  "gender": "Женский",
-  "occasion": "Повседневное использование",
-  "season": "Весна",
-  "mood": "Романтичный",
-  "intensity": "Лёгкий",
-  "families": ["Цветочные", "Фруктовые"]
-}
-```
-
-Response:
-
-```json
-{
-  "profile": "Краткое описание профиля",
-  "recommendations": [
-    {
-      "perfume": { "id": 12, "name": "...", "brand": "...", ... },
-      "reason": "Почему этот аромат подходит"
-    }
-  ]
-}
-```
-
-### Authenticated (requires `X-Telegram-Init-Data` header)
-
-| Method | Path | Description |
+| Method | Path | Auth |
 |---|---|---|
-| GET | `/api/v1/cart` | Get cart |
-| POST | `/api/v1/cart` | Add item |
-| POST | `/api/v1/cart/:id/increment` | Increment quantity |
-| POST | `/api/v1/cart/:id/decrement` | Decrement quantity |
-| DELETE | `/api/v1/cart/:id` | Remove item |
-| GET | `/api/v1/favorites` | Get favourites |
-| POST | `/api/v1/favorites` | Add to favourites |
-| DELETE | `/api/v1/favorites/:id` | Remove from favourites |
+| POST | `/auth/telegram` | public (Telegram Login Widget) |
+| POST | `/auth/tma` | public (TMA initData → JWT) |
+| POST | `/payments/webhook` | public (provider callback) |
+| GET/POST/DELETE | `/cart`, `/favorites`, `/orders` and sub-routes | JWT `Authorization: Bearer` |
+| POST | `/orders/:id/pay` | JWT `Authorization: Bearer` |
+| GET/POST | `/aroma-type`, `/aroma-type/survey` | JWT `Authorization: Bearer` |
 
-### Admin (requires `Authorization: Bearer <ADMIN_SECRET>`)
+### `/admin/*`
 
-| Method | Path | Description |
+| Method | Path | Auth |
 |---|---|---|
-| POST | `/admin/perfumes` | Create single perfume |
-| POST | `/admin/perfumes/bulk` | Bulk-create perfumes from JSON array |
-| GET | `/admin/perfumes` | List all perfumes |
-| DELETE | `/admin/perfumes/:id` | Delete perfume |
+| POST | `/perfumes`, `/perfumes/bulk` | `Authorization: Bearer <ADMIN_SECRET>` |
+| GET | `/perfumes` | `Authorization: Bearer <ADMIN_SECRET>` |
+| DELETE | `/perfumes/:id` | `Authorization: Bearer <ADMIN_SECRET>` |
 
 ## Telegram bot setup
 
@@ -221,3 +206,18 @@ Response:
 
 Optional — set a menu button instead of "Send Message":
 `/mybots → Bot Settings → Menu Button → Configure Menu Button`
+
+## Documentation
+
+| Need | Document |
+|---|---|
+| Access, secrets, transition/handover status | [docs/customer-handover.md](docs/customer-handover.md) |
+| Architecture (static/dynamic/deployment views, ADRs) | [docs/architecture/README.md](docs/architecture/README.md) |
+| Testing strategy and coverage targets | [docs/testing.md](docs/testing.md) |
+| Quality requirements and their automated tests | [docs/quality-requirements.md](docs/quality-requirements.md) |
+| Sprint history and remaining planned work | [docs/roadmap.md](docs/roadmap.md) |
+| Manual acceptance test scenarios | [docs/user-acceptance-tests.md](docs/user-acceptance-tests.md) |
+| Team workflow and git process | [docs/development-process.md](docs/development-process.md) |
+| Weekly Sprint reports | [reports/](reports/) |
+
+Full documentation is also browsable at the hosted site linked under [Access](#access).
