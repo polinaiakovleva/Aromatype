@@ -1,6 +1,8 @@
+import { useState, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import type { AromaTypeResult } from '../types/api'
 import PerfumeCard from '../components/PerfumeCard'
+import { getAromaType, getWebAromaType } from '../api/aromaType'
 
 export const TYPE_LABELS: Record<string, string> = {
   amplifier:   'Усилитель',
@@ -81,7 +83,45 @@ export default function AromaTypeResultPage() {
   const locationState = useLocation().state
   const state = isResultState(locationState) ? locationState : null
 
-  if (!state?.result) {
+  // navigate(..., { state }) is held purely in memory by React Router — it
+  // never survives a reload (not localStorage, not the URL, nothing).
+  // Telegram's WebView has repeatedly been observed reloading mid-navigation
+  // (see the mock-payment mode-marker bug), which would otherwise land here
+  // with no result and nothing to show. The backend already persists the
+  // classified result (SaveAromaType/GetAromaType), so fall back to fetching
+  // it from there instead of just giving up.
+  const [fetched, setFetched] = useState<AromaTypeResult | null>(null)
+  const [fetchDone, setFetchDone] = useState(false)
+
+  useEffect(() => {
+    if (state?.result) return
+    const hasInitData = Boolean(window.Telegram?.WebApp?.initData)
+    const fetchResult = hasInitData ? getAromaType : getWebAromaType
+    fetchResult()
+      .then((res) => {
+        if (res.has_result && res.type && res.explanation) {
+          setFetched({
+            type: res.type,
+            explanation: res.explanation,
+            families: res.families ?? [],
+            recommendations: res.recommendations ?? [],
+          })
+        }
+      })
+      .finally(() => setFetchDone(true))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const result = state?.result ?? fetched
+
+  if (!result) {
+    if (!fetchDone) {
+      return (
+        <div className="screen" style={{ alignItems: 'center', justifyContent: 'center' }}>
+          <div className="loader-spinner" />
+        </div>
+      )
+    }
     return (
       <div className="screen">
         <p>Нет данных. Пройди опрос сначала.</p>
@@ -90,7 +130,6 @@ export default function AromaTypeResultPage() {
     )
   }
 
-  const { result } = state
   const recs = result.recommendations ?? []
 
   return (
