@@ -20,17 +20,20 @@ project assets and must remain passing as the product evolves.
 | Module | Location | Minimum coverage | Current coverage |
 |--------|----------|-----------------|-----------------|
 | Auth service (Telegram hash verification) | `backend/internal/infrastructure/auth` | 30% | **85.0%** ✅ |
-| Recommendation / usecase logic | `backend/internal/usecase` | 30% | **61.1%** ✅ |
-| Telegram infrastructure | `backend/internal/infrastructure/telegram` | 30% | **38.6%** ✅ |
-| HTTP transport layer | `backend/internal/transport/http` | 30% | **29.2%** ⚠️ |
+| Recommendation / usecase logic | `backend/internal/usecase` | 30% | **53.9%** ✅ |
+| Telegram infrastructure | `backend/internal/infrastructure/telegram` | 30% | **31.1%** ✅ |
+| HTTP transport layer | `backend/internal/transport/http` | 30% | **53.4%** ✅ |
+| Payment providers (mock + YooKassa) | `backend/internal/infrastructure/payment` | 30% | **78.2%** ✅ |
 | Aroma type scoring (`aroma_scoring.go`) | `backend/internal/usecase` | 30% | **covered — see aroma_scoring_test.go** ✅ |
 | Perfume families matching (`perfume_families.go`) | `backend/internal/usecase` | 30% | **covered — see gender_filter_test.go** ✅ |
 
-> `internal/transport/http` is marginally below the 30% threshold at 29.2%. This is a
-> known, documented exception carried over from Assignment 4; additional handler tests
-> are planned for Sprint 4 to close the gap. It is not blocking Definition of Done for
-> unrelated PBIs, but any new handler code added to this package should include tests
-> so the gap does not widen further.
+`internal/transport/http` was previously below threshold (29.2%, carried over from
+Assignment 4) and was closed to 53.4% in Sprint 4 by adding fake-repository-backed unit
+tests for cart, favorite, order, and perfume handlers (see `handlers_unit_test.go`) —
+see [Sprint 4 milestone](https://gitlab.pg.innopolis.university/n.ionov/aromatype/-/milestones/4).
+`internal/infrastructure/telegram` is closer to its threshold than before (31.1%, down
+from 38.6%) after the bot-welcome-flow addition in Sprint 3 introduced untested code —
+flagged here as a follow-up, not yet closed.
 
 Global repository coverage is lower — untested modules are primarily infrastructure
 glue (config loading, DB migrations, LLM client) where integration tests provide more

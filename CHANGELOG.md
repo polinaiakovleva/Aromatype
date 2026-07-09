@@ -15,8 +15,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   paid via a dedicated `POST /api/web/orders/:id/pay` step that returns a YooKassa
   `confirmation_url`; a `POST /api/web/payments/webhook` endpoint confirms payment by
   re-fetching status from YooKassa's API rather than trusting the webhook body (ADR-005)
+- Mock payment provider (`PAYMENT_PROVIDER=mock`, default) that simulates the full
+  checkout flow without a registered merchant account, for demo and testing
 - "Оплатить" button on the order history page for pending orders, redirecting to the
-  YooKassa checkout page
+  active payment provider's checkout page
+- Cart is automatically cleared after an order is successfully placed
+
+### Fixed
+
+- Web shop no longer misroutes into the Telegram Mini App survey tree after returning
+  from a payment redirect inside real Telegram WebView
+- Aroma-type result page no longer shows a dead-end "no data" screen after a
+  Telegram-triggered mid-navigation reload — falls back to fetching the persisted result
+- Fixed a navigation-state race that could leave the survey-completion or checkout flow
+  stuck on a permanent loading state inside Telegram WebView
+- LLM fallback explanations (shown when the live LLM call fails after retries) are now
+  Russian instead of English; responses containing Latin-script drift are now rejected
+  and retried instead of shown to the user
 
 ---
 
