@@ -26,6 +26,8 @@ export function Checkout() {
   const [address, setAddress] = useState('')
   const [ordering, setOrdering] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [touched, setTouched] = useState({ phone: false, email: false, address: false })
+  const [submitAttempted, setSubmitAttempted] = useState(false)
   const formRef = useRef<HTMLDivElement>(null)
 
   if (!user) {
@@ -40,7 +42,17 @@ export function Checkout() {
 
   const rawDigits = phone.replace(/\D/g, '')
   const phoneValid = rawDigits.length === 11
-  const canSubmit = phoneValid && email.includes('@') && address.trim().length > 0
+  const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+  const addressValid = address.trim().length > 0
+  const canSubmit = phoneValid && emailValid && addressValid
+
+  const phoneError = phoneValid ? null : 'Введите номер телефона полностью'
+  const emailError = emailValid ? null : 'Введите корректный email'
+  const addressError = addressValid ? null : 'Укажите адрес доставки'
+
+  const showPhoneError = (touched.phone || submitAttempted) && phoneError
+  const showEmailError = (touched.email || submitAttempted) && emailError
+  const showAddressError = (touched.address || submitAttempted) && addressError
 
   function handlePhoneChange(value: string) {
     if (value === '' || value === '+') {
@@ -51,6 +63,11 @@ export function Checkout() {
   }
 
   async function handleSubmit() {
+    setSubmitAttempted(true)
+    if (!canSubmit) {
+      formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      return
+    }
     setOrdering(true)
     setError(null)
     try {
@@ -107,38 +124,44 @@ export function Checkout() {
         <label className="delivery-form__label">
           Телефон
           <input
-            className="delivery-form__input"
+            className={`delivery-form__input${showPhoneError ? ' delivery-form__input--invalid' : ''}`}
             type="tel"
             inputMode="tel"
             value={phone}
             onChange={(e) => handlePhoneChange(e.target.value)}
             onFocus={(e) => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+            onBlur={() => setTouched((t) => ({ ...t, phone: true }))}
           />
+          {showPhoneError && <span className="delivery-form__error">{phoneError}</span>}
         </label>
 
         <label className="delivery-form__label">
           Email
           <input
-            className="delivery-form__input"
+            className={`delivery-form__input${showEmailError ? ' delivery-form__input--invalid' : ''}`}
             type="email"
             inputMode="email"
             placeholder="you@example.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             onFocus={(e) => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+            onBlur={() => setTouched((t) => ({ ...t, email: true }))}
           />
+          {showEmailError && <span className="delivery-form__error">{emailError}</span>}
         </label>
 
         <label className="delivery-form__label">
           Адрес доставки
           <textarea
-            className="delivery-form__input delivery-form__textarea"
+            className={`delivery-form__input delivery-form__textarea${showAddressError ? ' delivery-form__input--invalid' : ''}`}
             placeholder="Город, улица, дом, квартира, индекс"
             value={address}
             onChange={(e) => setAddress(e.target.value)}
             onFocus={(e) => e.target.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+            onBlur={() => setTouched((t) => ({ ...t, address: true }))}
             rows={3}
           />
+          {showAddressError && <span className="delivery-form__error">{addressError}</span>}
         </label>
       </div>
 
@@ -148,7 +171,7 @@ export function Checkout() {
         className="btn btn--primary btn--full"
         style={{ marginTop: 24 }}
         onClick={() => void handleSubmit()}
-        disabled={!canSubmit || ordering}
+        disabled={ordering}
       >
         {ordering ? 'Оформляем…' : 'Подтвердить заказ'}
       </button>
