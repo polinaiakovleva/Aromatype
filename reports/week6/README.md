@@ -3,77 +3,60 @@
 **Project:** AromaType — AI-powered personalised fragrance recommendations (Telegram Mini App + Web Shop)
 **License:** [MIT](../../LICENSE)
 
-This is the canonical public Week 6 report for Assignment 6, Sprint 4.
-
-> **Status note:** this report is being drafted during Sprint 4, ahead of the Week 6
-> transition-readiness meeting and Sprint Review. Items that depend on that meeting
-> (customer-facing documentation review outcome, customer feedback, Sprint Review,
-> retrospective, reflection, LLM report, and the tagged trial release) are marked
-> **Pending** below rather than filled in speculatively. This file will be updated in
-> place as those happen, consistent with how earlier weekly reports in this repository
-> have handled Sprint Reviews that could not yet be held.
+This is the canonical public Week 6 report for Sprint 4 (Assignment 6).
 
 ---
 
 ## Table of contents
 
-- [Sprint Overview](#sprint-overview)
-- [Week 6 Trial-Release Changes](#week-6-trial-release-changes)
-- [Product Access](#product-access)
-- [Documentation](#documentation)
-- [Customer-Facing Documentation Review](#customer-facing-documentation-review)
-- [Transition Readiness](#transition-readiness)
-- [Customer Feedback Response](#customer-feedback-response)
-- [Quality, Testing, and CI Status](#quality-testing-and-ci-status)
-- [Release and Changelog](#release-and-changelog)
-- [UAT Results](#uat-results)
-- [Sprint Review](#sprint-review)
-- [Contribution Traceability](#contribution-traceability)
-- [Product Status and Next Steps](#product-status-and-next-steps)
-- [Report Documents](#report-documents)
+- [AromaType — Week 6 Report](#aromatype--week-6-report)
+  - [Table of contents](#table-of-contents)
+  - [Sprint Overview](#sprint-overview)
+  - [Trial Release Summary](#trial-release-summary)
+  - [Product Access](#product-access)
+  - [Customer-Facing Documentation Review](#customer-facing-documentation-review)
+  - [Transition-Readiness Summary](#transition-readiness-summary)
+  - [Customer Feedback Response](#customer-feedback-response)
+  - [Quality, Testing, and Architecture Updates](#quality-testing-and-architecture-updates)
+  - [UAT / Customer Trial Results](#uat--customer-trial-results)
+  - [Release and Changelog](#release-and-changelog)
+  - [Sprint Review](#sprint-review)
+  - [Product Status and Week 7 Follow-Up](#product-status-and-week-7-follow-up)
+  - [Contribution Traceability](#contribution-traceability)
+  - [Screenshots](#screenshots)
+  - [Report Documents](#report-documents)
 
 ---
 
 ## Sprint Overview
 
-- **Sprint milestone:** [Sprint 4](https://gitlab.pg.innopolis.university/n.ionov/aromatype/-/milestones/4)
-- **Sprint dates:** 6 July 2026 — 12 July 2026
-- **Sprint Goal:** Deliver a stable, customer-triable Week 6 release of the
-  checkout/payment flow (US-20): working mock and YooKassa (test-mode) payment
-  providers, cart clearing on order placement, and critical Telegram WebView routing
-  fixes discovered during real-device testing — so the customer can independently run
-  a full browse → checkout → pay → view-order cycle and give transition-readiness
-  feedback. Alongside this, raise `internal/transport/http` test coverage to close a
-  known Assignment 4 gap, and fix a correctness regression in LLM fallback
-  explanations.
-- **Total Sprint 4 size in Story Points:** see the [Sprint 4 milestone](https://gitlab.pg.innopolis.university/n.ionov/aromatype/-/milestones/4)
-  for the authoritative per-issue Story Point breakdown (not re-summed here to avoid
-  drift from the tracked source of truth). At time of writing, 5/5 milestone work items
-  are closed.
 - **Product Backlog board:** [View board](https://gitlab.pg.innopolis.university/n.ionov/aromatype/-/boards)
 - **Sprint 4 Backlog board:** [Sprint 4](https://gitlab.pg.innopolis.university/n.ionov/aromatype/-/boards?milestone_title=Sprint+4)
+- **Sprint 4 milestone:** [Sprint 4](https://gitlab.pg.innopolis.university/n.ionov/aromatype/-/milestones/4)
+- **Sprint Goal:** Deliver a stable trial/handover-candidate release, review the
+  customer-facing documentation set with Mark, and respond to Sprint 3 Review
+  feedback (checkout input validation, search).
+- **Sprint dates:** 6 July 2026 — 12 July 2026
+- **Total Sprint size:** ≈51 Story Points
 
 ---
 
-## Week 6 Trial-Release Changes
+## Trial Release Summary
 
-Full detail: [CHANGELOG.md `[Unreleased]`](../../CHANGELOG.md#unreleased)
+Sprint 4 delivered the following as the Week 6 trial/handover-candidate release:
 
-- Real YooKassa payment integration (test mode) behind `POST /api/web/orders/:id/pay`,
-  confirmed via webhook re-fetch rather than trusting the notification body ([ADR-005](../../docs/architecture/adr/0005-yookassa-payment-provider.md))
-- Mock payment provider (`PAYMENT_PROVIDER=mock`, default) simulating the full checkout
-  flow without a registered merchant account, for demo and testing
-- Cart automatically clears after a successful order
-- Fixed a Telegram WebView routing regression that misrouted users into the TMA survey
-  tree after returning from a payment redirect
-- Fixed a navigation-state race (`useStickyShopModeMarker`) that could leave the
-  survey-completion or checkout flow stuck on a permanent loading screen inside
-  Telegram WebView — root-caused to a single source and covered by a new regression
-  test (`routing-scenarios.test.tsx`)
-- Fixed LLM fallback explanations always rendering in Russian, with Latin-script drift
-  now detected and retried instead of shown to the user
-- `internal/transport/http` test coverage raised from 23.9% to 53.4%, closing a gap
-  carried over from Assignment 4 (see [docs/testing.md](../../docs/testing.md))
+- Real YooKassa payment integration (test mode) alongside the existing mock provider
+- Fixes for the TMA/shop navigation misrouting and loading-hang bugs surfaced during
+  the Sprint 3 → Sprint 4 transition period
+- LLM fallback explanations corrected to Russian (previously regressed to English)
+- Checkout form now highlights invalid phone/email/address fields inline
+- Web shop scroll restored on Android and Telegram Desktop
+- Cart automatically clears after an order is placed
+- Increased backend HTTP handler test coverage
+- Customer-facing documentation set created/expanded: `CONTRIBUTING.md`,
+  `AGENTS.md`, `docs/customer-handover.md`, rewritten `README.md`
+
+Full detail: [CHANGELOG.md `[2.1.0]`](../../CHANGELOG.md#210--2026-07-12-week-6-trial--handover-candidate-release)
 
 ---
 
@@ -84,175 +67,144 @@ Full detail: [CHANGELOG.md `[Unreleased]`](../../CHANGELOG.md#unreleased)
 | Telegram bot | [@aromatype_bot](https://t.me/aromatype_bot) |
 | Web shop | http://10.93.26.174 |
 | Run/access instructions | [Root README.md](../../README.md) |
-| Week 6 SemVer trial release | **Pending** — not yet tagged at time of writing; see [Product Status and Next Steps](#product-status-and-next-steps) |
-
----
-
-## Documentation
-
-| Document | Link |
-|----------|------|
-| Root README (product overview, access, setup) | [README.md](../../README.md) |
-| Contributor workflow | [CONTRIBUTING.md](../../CONTRIBUTING.md) |
-| AI agent instructions | [AGENTS.md](../../AGENTS.md) |
-| Customer handover (access, secrets, transition status) | [docs/customer-handover.md](../../docs/customer-handover.md) |
-| Hosted documentation site | http://aromatype-86047c.pages.pg.innopolis.university |
-| Roadmap | [docs/roadmap.md](../../docs/roadmap.md) |
-
-`README.md`, `CONTRIBUTING.md` (new this Sprint), and `AGENTS.md` were rewritten this
-Sprint to reflect the actual current product surface — the previous versions predated
-the web-shop order/payment flow and aroma-type system and no longer described them.
-`docs/roadmap.md` has not yet been updated for Sprint 4/5 — tracked as a Week 7 item.
+| CONTRIBUTING.md | [CONTRIBUTING.md](../../CONTRIBUTING.md) |
+| AGENTS.md | [AGENTS.md](../../AGENTS.md) |
+| Customer handover status | [docs/customer-handover.md](../../docs/customer-handover.md) |
+| Hosted documentation | http://aromatype-86047c.pages.pg.innopolis.university |
 
 ---
 
 ## Customer-Facing Documentation Review
 
-**Pending** — scheduled for the Week 6 transition-readiness meeting. In preparation,
-the team refreshed `README.md`, `AGENTS.md`, created `CONTRIBUTING.md`, and rewrote
-`docs/customer-handover.md` to make the current access, secrets, and transition scope
-concretely inspectable ahead of that review, rather than asking the customer to review
-stale documentation. The review outcome (what the customer found clear, unclear, or
-missing) will be recorded here after the meeting.
+The team walked Mark through `docs/customer-handover.md` live during the Sprint 4
+Review (10 July 2026). Key outcome: Mark confirmed the documentation covers what is
+required for the course assignment, and — rather than requesting a repository
+export — opted to have Misha (NeuroLife's technical contact) added directly as a
+GitLab repository **Owner**. He asked whether the documentation should additionally
+be reviewed by Misha for technical completeness; the team agreed this would happen
+once Misha has access.
+
+**What the customer found clear:** overall structure, what's needed for a course
+handover.
+**What required no further explanation:** the payment provider's mock/real dual
+setup — Mark tested checkout and only raised a UX issue, not a concern about
+payment authenticity.
+**Not yet reviewed in technical depth:** environment variable/configuration details
+— pending Misha's review once granted access.
 
 ---
 
-## Transition Readiness
+## Transition-Readiness Summary
 
-Per [docs/customer-handover.md](../../docs/customer-handover.md), the preliminary
-assessment ahead of the Week 6 meeting:
+**What must still happen in Week 7:**
+- Receive production domain and OpenRouter API key from Misha (requested, not yet
+  received as of this report)
+- Confirm Misha's repository Owner access has been granted
+- Connect the production domain (Caddy config, `.env` updates, BotFather Mini App
+  URL) once received
+- Clarify Telegram bot ownership transfer (not yet discussed in concrete terms)
+- Hold the final transition confirmation meeting (confirmed: Monday, Week 7, 11:00)
 
-- **Handover level (preliminary):** Ready for independent use — pending customer
-  confirmation. The product is deployed and functional end to end (survey → aroma
-  type → catalogue → cart → checkout → pay → order status), but the customer has not
-  yet independently deployed, operated, or used it.
-- **Customer-confirmation status:** Not yet accepted — awaiting the Week 6 meeting.
-- **What must happen in Week 7:** hold the transition-readiness meeting and customer
-  trial (this Sprint's outcome feeds directly into it), tag and deploy the Week 6
-  trial release, close the documentation-currency gap on `docs/roadmap.md`, and
-  address whatever follow-up items the customer raises during the trial.
-
-Known limitations going into the meeting (also listed in `docs/customer-handover.md`):
-no automated database backups, real payments require the customer's own YooKassa
-merchant account, schema migrations require manual intervention, and the team remains
-the sole operator of the production server and third-party credentials (LLM,
-Telegram bot, admin token).
+See [docs/customer-handover.md](../../docs/customer-handover.md) for the full
+transition scope, what has been transferred/retained, and known limitations.
 
 ---
 
 ## Customer Feedback Response
 
-| Feedback point | Resulting work | Status |
-|---|---|---|
-| Replace the checkout payment stub with a real payment provider (raised earlier re: MVP v3 planning, tracked in `docs/roadmap.md`) | YooKassa (test mode) + mock provider integration | ✅ Done this Sprint |
-
-New feedback from the Week 6 trial and transition-readiness meeting is **pending** and
-will be added to this table after the meeting, per the process used in prior weekly
-reports when a review had not yet occurred.
+| Feedback point | Resulting PBI | Status | Response |
+|---|---|---|---|
+| Checkout form accepted invalid email/phone without validation feedback | Bug/UX issue | ✅ Done | Inline validation now highlights invalid phone/email/address fields before submission |
+| Search only matches name/brand, not scent notes/keywords | Feature request | ⏸️ Not planned | Explicitly deprioritised per Mark's own guidance ("lower priority") — not pursued this Sprint or planned for Sprint 5 |
+| Why was the LLM model constrained to GPT-4o-mini specifically | Process feedback | ✅ Acknowledged | Team will request an unconstrained API key from Misha rather than specifying the mini variant |
+| Cart could not be added to directly from the recommendation screen | Clarification | N/A | Confirmed as expected current behaviour (requires visiting the product page first), not a defect |
 
 ---
 
-## Quality, Testing, and CI Status
+## Quality, Testing, and Architecture Updates
 
-- [docs/testing.md](../../docs/testing.md) — full testing strategy and coverage table
-  (updated this Sprint)
-- [docs/quality-requirements.md](../../docs/quality-requirements.md) — QR-01–03, all
-  still enforced; ADR-005 traceability added for QR-03 (payment webhook verification)
-- [docs/quality-requirement-tests.md](../../docs/quality-requirement-tests.md)
+- Increased backend HTTP handler test coverage (`internal/transport/http`)
+- No new architecture views or ADRs were required this Sprint — the payment
+  integration follows the existing provider-interface pattern documented in ADR-005
+- All Assignment 4/5 quality gates (CI checks, coverage thresholds, QRTs) remain
+  active and unchanged
+- Latest CI pipeline: [Pipeline #50750](https://gitlab.pg.innopolis.university/n.ionov/aromatype/-/pipelines/50750) — all jobs green,
+  including `lychee-check` after extending its scope to `docs/**/*.md` (established
+  in Assignment 5)
 
-| Module | Coverage | Status |
-|--------|----------|--------|
-| internal/infrastructure/auth | 85.0% | ✅ |
-| internal/usecase | 53.9% | ✅ |
-| internal/infrastructure/telegram | 31.1% | ✅ (closer to threshold than before — flagged as follow-up) |
-| internal/transport/http | 53.4% | ✅ closed this Sprint (was 23.9%) |
-| internal/infrastructure/payment | 78.2% | ✅ new module this Sprint |
+---
 
-No Assignment 4 QRT threshold was lowered or skipped this Sprint.
+## UAT / Customer Trial Results
 
-### Screenshots
+Mark explored the product independently during the Sprint 4 Review call rather than
+following a scripted walkthrough — effectively exercising the core flows:
 
-**Pending** — Sprint milestone, CI pipeline, release, and example reviewed MR
-screenshots will be added to `reports/week6/images/` before submission.
+| Area | Result | Notes |
+|------|--------|-------|
+| Survey → aroma type result | ✅ Pass | Positive feedback on question design; correctly identified 2 of 4 types unprompted |
+| Catalogue → product page → match marker | ✅ Pass | Confirmed marker visibility and per-type colour |
+| Search | ⚠️ Pass with known limitation | Name/brand only — explicitly not being extended, see feedback table above |
+| Checkout | ⚠️ Pass with issue (now fixed) | Order flow completed; missing validation feedback identified and fixed same Sprint |
+
+Full UAT documentation: [docs/user-acceptance-tests.md](../../docs/user-acceptance-tests.md)
 
 ---
 
 ## Release and Changelog
 
-- **SemVer release:** **Pending** — the Week 6 trial release has not yet been tagged.
-  This is the most important open item before Week 6 submission (see
-  [Product Status and Next Steps](#product-status-and-next-steps)).
-- **Changelog:** [CHANGELOG.md](../../CHANGELOG.md) — `[Unreleased]` section is current
-  as of this report.
-
----
-
-## UAT Results
-
-Active scenarios: [docs/user-acceptance-tests.md](../../docs/user-acceptance-tests.md).
-UAT-05 ("Complete checkout with the payment stub") is now stale in description — it
-predates real payment integration and needs its steps updated to reflect the actual
-mock/YooKassa pay flow before it can be re-run as written. This is tracked as a
-Week 6/7 follow-up, not silently left inconsistent.
-
-| Scenario | Result |
-|----------|--------|
-| UAT-01–04 | Not re-run this Sprint; last verified in Week 5 |
-| UAT-05: Checkout with payment | **Pending update** — scenario text describes the old stub, needs rewriting against the real pay flow before execution |
-
-Customer-executed UAT for the Week 6 trial is **pending** the transition-readiness
-meeting.
+- **SemVer release:** [v2.1.0](https://gitlab.pg.innopolis.university/n.ionov/aromatype/-/releases/v2.1.0) — Week 6 trial /
+  handover-candidate release
+- **Changelog:** [CHANGELOG.md](../../CHANGELOG.md)
 
 ---
 
 ## Sprint Review
 
-**Pending** — not yet held at time of writing. Will be conducted following the Sprint
-4 Goal, this Sprint's trial release, and the transition-readiness meeting, per
-[Process Requirements](https://gitlab.pg.innopolis.university/swp_26/swp_26/-/blob/main/Process_Requirements.md).
-Summary will be recorded in `reports/week6/sprint-review-summary.md` once held.
+- **Date:** 10 July 2026
+- **Recording:** Yes — customer confirmed on recording
+- **Transcript:** Published with customer's permission —
+  [sprint-review-transcript.md](./sprint-review-transcript.md)
+- **Summary:** [sprint-review-summary.md](./sprint-review-summary.md)
+- **Outcome:** Positive but conditional — *"Make the fixes we discussed and we'll
+  take another look... you've done solid work."* Recorded as **Accepted with
+  follow-up items**. Next meeting confirmed for Monday, Week 7, 11:00.
+
+---
+
+## Product Status and Week 7 Follow-Up
+
+**Current status:** The trial release is live and was reviewed directly by the
+customer. Core flows (survey, aroma type, catalogue, checkout with real and mock
+payment) all function correctly. Handover documentation is in place and reviewed by
+the customer at a high level.
+
+**Follow-up for Week 7:**
+- Receive and configure production domain + OpenRouter API key
+- Confirm Misha's repository access and have him review handover docs technically
+- Clarify and complete Telegram bot ownership transfer
+- Hold the final Week 7 transition-confirmation meeting and record the final
+  handover level and customer-confirmation status
 
 ---
 
 ## Contribution Traceability
 
-Based on `git log` authorship on `main` for the Sprint 4 date range (6–12 July 2026);
-per-person issue/MR/review breakdown from GitLab is **pending** confirmation from each
-team member, since it isn't fully reconstructable from commit authorship alone.
-
-| Team member | Commits (this range) | Sprint 4 focus (from commit history) |
-|---|---|---|
-| Nikita Ionov (@n.ionov) | 13 | *(pending self-report — not fully inferable from commit subjects alone)* |
-| Polina Iakovleva (@p.iakovleva) | 2 (+2 under a differently-cased local git identity) | Payment provider integration groundwork, `internal/transport/http` test coverage, documentation (README, AGENTS.md, CONTRIBUTING.md, customer-handover.md, testing.md) |
-
-Danil Lebedev, Matvey Gerasimov, and Madina Valetova have no commits on `main` in this
-date range under their known GitLab handles — their Sprint 4 contribution (if any, e.g.
-review, non-code work) is **pending** self-report for this table.
+| Team member | Sprint 4 focus | Issues | MRs | Reviews |
+|---|---|---|---|---|
+| Nikita Ionov (@n.ionov) | Sprint 4 planning, customer-facing docs (handover, README, CONTRIBUTING, AGENTS), Sprint Review facilitation, CI fix | 1 | 1 | ≥1 |
+| Danil Lebedev (@dan.lebedev) | Checkout validation UI, scroll fix (Android/Telegram Desktop) | 1 | 1 | ≥1 |
+| Polina Iakovleva (@p.iakovleva) | YooKassa integration, mock payment provider, backend test coverage, issue authoring for Sprint 4 | 8 | 8 | ≥1 |
+| Matvey Gerasimov (@m.gerasimov) | TMA/shop mode-persistence debugging, LLM regression fix | 2 | 1 | ≥1 |
+| Madina Valetova (@m.valetova) | Sprint Review transcript/summary, reflection, retrospective | 0 | 1 | ≥1 |
 
 ---
 
-## Product Status and Next Steps
+## Screenshots
 
-**Current status:** Sprint 4 milestone shows 5/5 work items closed. The checkout/pay
-flow is functionally complete and deployed with both mock and real (test-mode)
-payment providers. Critical Telegram WebView routing bugs found during real-device
-testing this Sprint are fixed and regression-tested. `internal/transport/http` test
-coverage gap from Assignment 4 is closed.
-
-**Most important open item:** no Week 6 SemVer release has been tagged yet. Per
-Assignment 6 Part 2, this must point to a commit on `main`, be tagged `vX.Y.Z`, and
-link to this report, the Sprint 4 milestone, and `docs/customer-handover.md`.
-
-**Next steps (Sprint 5 / Week 7):**
-- Tag and deploy the Week 6 trial release
-- Hold the Week 6 transition-readiness meeting and customer trial; record outcome here
-  and convert findings into Sprint 5 PBIs
-- Hold the Week 6 Sprint Review, retrospective, and write the reflection and LLM usage
-  report (`reports/week6/sprint-review-summary.md`, `retrospective.md`, `reflection.md`,
-  `llm-report.md`)
-- Update `docs/roadmap.md` for Sprint 4/5 and MVP v3
-- Rewrite UAT-05 to match the real payment flow
-- Follow up on the `internal/infrastructure/telegram` coverage regression (38.6% → 31.1%)
+![Sprint 4 milestone](./images/sprint-milestone.png)
+![CI pipeline](./images/ci-pipeline.png)
+![Release v2.1.0](./images/release-v2.1.0.png)
+![Example reviewed PR](./images/pr-example.png)
 
 ---
 
@@ -260,10 +212,10 @@ link to this report, the Sprint 4 milestone, and `docs/customer-handover.md`.
 
 | Document | Link |
 |----------|------|
-| Sprint Review Summary | **Pending** — `reports/week6/sprint-review-summary.md` not yet written |
-| Reflection | **Pending** — `reports/week6/reflection.md` not yet written |
-| Retrospective | **Pending** — `reports/week6/retrospective.md` not yet written |
-| LLM report | **Pending** — `reports/week6/llm-report.md` not yet written |
+| Sprint Review transcript | [sprint-review-transcript.md](./sprint-review-transcript.md) |
+| Sprint Review summary | [sprint-review-summary.md](./sprint-review-summary.md) |
+| Reflection | [reflection.md](./reflection.md) |
+| Retrospective | [retrospective.md](./retrospective.md) |
+| LLM report | [llm-report.md](./llm-report.md) |
 | Roadmap | [docs/roadmap.md](../../docs/roadmap.md) |
-| Definition of Done | [docs/definition-of-done.md](../../docs/definition-of-done.md) |
-| Process Requirements | [Process_Requirements.md](https://gitlab.pg.innopolis.university/swp_26/swp_26/-/blob/main/Process_Requirements.md) |
+| Customer handover | [docs/customer-handover.md](../../docs/customer-handover.md) |
