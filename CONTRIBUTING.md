@@ -1,68 +1,123 @@
 # Contributing to AromaType
 
-This is the entry point for anyone making changes to this repository — team members,
-new contributors, or AI coding agents. It routes you to the detailed process
-documents rather than duplicating them; keep it current if setup, workflow, or
-verification steps change.
+This document describes how to contribute code, documentation, or fixes to this
+repository. It reflects the team's actual workflow — see
+[docs/development-process.md](./docs/development-process.md) for the full detailed
+process, git conventions, and configuration management approach.
 
-## Getting set up
+---
 
-See [`README.md`](README.md) for prerequisites, environment variables, and local
-run instructions (`docker compose up --build -d`).
+## Quick start
 
-## Before you start a change
+1. **Find or create an issue** describing the change. Every change should be
+   traceable to an issue.
+2. **Create a branch** named `<issue-number>-short-description`
+   (e.g. `62-fix-checkout-validation`).
+3. **Make your change**, following the setup steps below to run the project locally.
+4. **Open a Merge Request** targeting `main`, with `Closes #<issue-number>` in the
+   description.
+5. **Get it reviewed** by at least one other team member.
+6. **Merge** once CI is green and the review is approved.
 
-1. Every change starts from a GitLab issue. If one doesn't exist for what you're
-   about to do, create it first.
-2. Branch off `main`, named `<issue-number>-short-description` (e.g.
-   `41-deployment-diagram`) — see [`docs/development-process.md`](docs/development-process.md#branch-naming)
-   for the full convention.
-3. Read [`AGENTS.md`](AGENTS.md) before touching backend or frontend code — it
-   documents the architecture layering, migration/database gotchas, payment-provider
-   conventions, and things not to do (e.g. don't add fallback values for secrets,
-   don't reintroduce a one-perfume-per-order model).
+---
 
-## Making the change
+## Local setup
 
-- Backend: Go 1.25, Gin, pgx v5. Follow the existing clean-architecture layering
-  (`transport → usecase → domain`, `infrastructure → domain`) — see
-  [`docs/architecture/README.md`](docs/architecture/README.md).
-- Frontend: React 18 + TypeScript + Vite. Two independent trees share one backend —
-  `frontend/src/tma/` (Telegram Mini App) and `frontend/src/web/` (web shop).
-- Before opening a Merge Request, verify locally:
+### Prerequisites
 
-  ```bash
-  # Backend
-  cd backend && go build ./... && go vet ./... && go test ./...
+- Go 1.25+
+- Node.js 20+ with `pnpm`
+- Docker and Docker Compose (for running PostgreSQL and the full stack locally)
 
-  # Frontend
-  cd frontend && pnpm type-check && pnpm build && pnpm test
-  ```
+### Running the backend
 
-## Opening a Merge Request
+```bash
+cd backend
+cp .env.example .env   # fill in required values — see .env.example comments
+go run ./cmd/api
+```
 
-1. Target `main`. Include `Closes #N` in the MR description to link and auto-close
-   the issue on merge.
-2. Get review from a team member other than the author.
-3. All CI checks must pass: `build`, `unit-tests`, `frontend-tests`, `go-tests`,
-   `go-staticcheck`, and (on `main`) `lychee-check`.
-4. Merge via merge commit (not squash/rebase) — preserves branch history.
+**Important:** if `.env` contains a real `TELEGRAM_BOT_TOKEN`, running the backend
+locally will start a real Telegram bot long-polling instance, which will conflict
+with the production bot. For local development, leave `TELEGRAM_BOT_TOKEN` empty
+unless you specifically need to test bot behaviour, and remember to fully stop the
+process afterward (`lsof -ti:8080 | xargs kill`, not `pkill` by command pattern —
+`go run` spawns a child process that outlives a pattern-matched kill).
 
-Full detail, including the actual Sprint git-history diagram: [`docs/development-process.md`](docs/development-process.md).
+### Running the frontend
 
-## Quality gates you must not weaken
+```bash
+cd frontend
+pnpm install
+pnpm run dev
+```
 
-- Don't lower or skip the automated Quality Requirement Tests (200ms p95 latency,
-  health-check availability, 401 on unauthenticated protected routes) — see
-  [`docs/quality-requirement-tests.md`](docs/quality-requirement-tests.md).
-- Don't let `internal/transport/http` coverage drop below 30% — see
-  [`docs/testing.md`](docs/testing.md) for the full coverage table and how to add
-  handler tests without a database (fake-repository pattern).
-- Don't commit `.env`, secrets, or real credentials — see
-  [`docs/customer-handover.md`](docs/customer-handover.md) for what configuration
-  values exist and how they're handled.
+### Running the full stack (backend + frontend + database)
 
-## Releases
+```bash
+docker compose up -d --build
+```
 
-Tagged with SemVer (`vX.Y.Z`) on `main`, mapped to a Sprint milestone. `CHANGELOG.md`
-is updated by moving `[Unreleased]` entries into a dated section at release time.
+---
+
+## Verification before opening a Merge Request
+
+Run these locally and make sure they pass — CI will run the same checks:
+
+```bash
+# Backend
+cd backend
+go build ./...
+go test ./internal/... -v
+staticcheck ./...
+
+# Frontend
+cd frontend
+pnpm run build
+pnpm run test
+pnpm run type-check
+```
+
+If your change touches architecture, a major data/control flow, or the deployment
+topology, also update the relevant view under `docs/architecture/` or add an ADR
+under `docs/architecture/adr/` — see
+[docs/definition-of-done.md](./docs/definition-of-done.md) for when this applies.
+
+---
+
+## Merge Request expectations
+
+- Use the extended MR template (auto-populated when you open an MR)
+- List each acceptance criterion from the linked issue and how you verified it
+- Update `CHANGELOG.md` under `[Unreleased]` for any user-visible change
+- Keep the branch focused — one issue's scope per MR where practical
+
+---
+
+## Code review expectations
+
+- A reviewer must be someone other than the author
+- Review for: correctness against acceptance criteria, test coverage of new logic,
+  consistency with existing patterns in the codebase, and whether documentation
+  needs updating alongside the code
+- Approve only once CI is green
+
+---
+
+## Style and conventions
+
+- **Backend (Go):** follow standard Go formatting (`gofmt`), package structure follows
+  `transport → usecase → infrastructure` layering — see
+  [docs/architecture/README.md](./docs/architecture/README.md) for the static view
+- **Frontend (TypeScript/React):** functional components with hooks, Tailwind for
+  styling, existing design tokens (`--accent`, `--bg`, `--accent-light`, etc.) rather
+  than new ad-hoc colours
+- **Commit messages:** short imperative summary (`fix: ...`, `feat: ...`,
+  `docs: ...`), consistent with the existing commit history
+
+---
+
+## Questions?
+
+See [docs/customer-handover.md](./docs/customer-handover.md) for current project
+status and contacts, or open an issue with the `question` label.
