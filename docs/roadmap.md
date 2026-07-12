@@ -114,8 +114,8 @@ handed off as ready-to-activate versus what remains as a customer decision.
 By the end of Sprint 5, AromaType reaches its final course version, MVP v3. All
 quality gates, tests, and architecture documentation established from Assignment 4
 onward remain active. Final handover level and customer-confirmation status are
-recorded in [`docs/customer-handover.md`](./customer-handover.md) and
-[`reports/week7/README.md`](../reports/week7/README.md).
+recorded in [`docs/customer-handover.md`](./customer-handover.md) and the Week 7
+report (`reports/week7/README.md`, to be created).
 
 Known carried-over items at course end:
 - `internal/transport/http` test coverage at 29.2%, documented exception
