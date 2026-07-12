@@ -134,9 +134,6 @@ to check if something isn't working.
 - Payment provider is in mock mode — no real transactions are processed
 - Checkout email/phone fields did not surface validation errors clearly to the user;
   a fix was scoped for Sprint 5 following the 10 July review
-- Search matches fragrance name/brand only, not scent notes or keywords
-- `internal/transport/http` test coverage is at 29.2%, marginally below the team's
-  30% threshold (documented, non-blocking exception)
 - Bot ownership (Telegram token) has not yet been transferred to NeuroLife
 
 ---

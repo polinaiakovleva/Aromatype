@@ -110,7 +110,7 @@ repository access setup.
 | # | Action | Owner | Sprint |
 |---|--------|-------|--------|
 | 1 | Add input validation feedback (highlighting) for invalid email/phone in checkout | Danil / Polina | Sprint 5 |
-| 2 | Improve search to support note/keyword matching, not just name/brand | Polina | Sprint 5 (if time allows — lower priority) |
+| 2 | Improve search to support note/keyword matching, not just name/brand | Polina | Sprint 5 (if time allows — right now do not do it) |
 | 3 | Request OpenRouter API key from Misha (not constrained to mini model) | Matvey | Sprint 5, immediate |
 | 4 | Request production domain from Misha | Matvey | Sprint 5, immediate |
 | 5 | Add Misha as Owner on the repository (Mark to action on his side) | Mark / Misha | Before next meeting |

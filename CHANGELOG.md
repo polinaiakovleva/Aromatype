@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+---
+
+## [2.1.0] — 2026-07-12 (Week 6 trial / handover-candidate release)
+
 ### Added
 
 - Real YooKassa payment integration (test mode), replacing the payment stub. Orders are
@@ -32,6 +36,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - LLM fallback explanations (shown when the live LLM call fails after retries) are now
   Russian instead of English; responses containing Latin-script drift are now rejected
   and retried instead of shown to the user
+- Checkout delivery form now highlights invalid phone/email/address fields inline
+  instead of failing silently on submit
+- Restored page scroll in the web shop on Android and Telegram Desktop (Windows),
+  where it had stopped working
+
+### Changed
+
+- Increased backend HTTP handler test coverage
+
+### Docs
+
+- Added `CONTRIBUTING.md` — contribution and review process
+- Rewrote `README.md` and `AGENTS.md` for the current product surface (web shop,
+  orders, payments, aroma type)
+- Expanded `docs/customer-handover.md` with transition scope, access status, and
+  payment-provider activation steps
+- Updated `docs/roadmap.md` and `docs/testing.md` coverage figures
 
 ---
 
