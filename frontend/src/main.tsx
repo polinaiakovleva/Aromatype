@@ -15,11 +15,7 @@ if (tg) {
   // a black frame mid-transition. Match our app background so there's nothing
   // to flash to.
   tg.setBackgroundColor('#faf7f5')
-  // SCROLL DEBUG: disableVerticalSwipes() is known to break scroll on Android
-  // and Telegram Desktop — disabled to test hypothesis 1.
-  // tg.disableVerticalSwipes?.()
-  console.log('[TMA] platform:', tg.platform, '| version:', tg.version,
-    '| isVersionAtLeast(7.7):', tg.isVersionAtLeast?.('7.7'))
+  tg.disableVerticalSwipes?.()
 }
 
 createRoot(document.getElementById('root')!).render(
