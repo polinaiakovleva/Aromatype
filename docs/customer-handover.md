@@ -1,181 +1,154 @@
 # Customer Handover — AromaType
 
-This document describes the **current actual** state of handover for AromaType, not
-an aspirational future state. It is a maintained project asset and must be updated
-whenever access details, deployment steps, limitations, or transition status change.
+This document describes the **current actual** handover state of AromaType for the
+NeuroLife team. It reflects where the project stands today, not an aspirational
+future state, and is kept current as access details, deployment steps, limitations,
+or transition status change.
 
 ---
 
-## Handover status (at a glance)
+## Handover status
 
-- **Handover level:** Ready for independent use — *preliminary, pending the Week 6
-  transition-readiness meeting.* The product is deployed and fully functional, but the
-  customer has not yet independently deployed, operated, or used it end to end.
-- **Customer-confirmation status:** Not yet accepted — awaiting the Week 6 meeting
-  where this document and the trial release are reviewed with the customer.
-- **Last updated:** Sprint 4 / Week 6.
+| Field | Status |
+|-------|--------|
+| **Handover level reached** | Ready for independent use *(pending the fixes below)* |
+| **Customer-confirmation status** | Accepted with follow-up items |
+| **Last confirmed with customer** | 10 July 2026 (Sprint 4 Review) |
+| **Next confirmation checkpoint** | Monday, Week 7, 11:00 (confirmed with Mark) |
 
-Both fields above must be revisited and finalized during and after that meeting
-(recorded in [`reports/week6/README.md`](../reports/week6/README.md)), and again after
-Sprint 5 transition work in Week 7 (`reports/week7/README.md`, not yet created).
-
----
-
-## 1. What's transferred, delegated, or retained
-
-| Asset | Current arrangement |
-|---|---|
-| GitLab repository (`n.ionov/aromatype`) | Retained by the team for the duration of the course. Transfer of ownership/maintainer access to the customer has **not** happened yet — **TODO (team to confirm with customer):** decide whether the customer wants direct repo access or continued team-mediated maintenance after the course. |
-| Production VM (`APP_HOST`, currently a university-provisioned host) | Retained and operated by the team via SSH + `deploy.sh`. Not yet handed to the customer's own infrastructure. **TODO:** confirm whether the customer will host this themselves post-course, or whether continued team/university hosting is expected. |
-| Telegram bot account (`@BotFather`-issued token, `VITE_TG_BOT_NAME`) | Currently owned by whoever holds the bot token in `.env` on the production server (team-controlled). If the customer wants to operate the Telegram presence independently, the bot must be recreated or transferred via `@BotFather`, and `TELEGRAM_BOT_TOKEN`/`VITE_TG_BOT_NAME` rotated accordingly. |
-| YooKassa merchant account | **Not team-owned and cannot be** — YooKassa requires a registered legal entity (ИП/ООО) as the merchant, so this must be the customer's own account. Activation steps are in [§7](#7-payment-provider-activation) below. Until the customer registers one, checkout runs against the mock provider (no real charges). |
-| OpenRouter (LLM) API key | Currently a team-held key (`LLM_API_KEY`) used to generate survey explanations. Continued team billing for this key is not a course-duration guarantee — the customer should plan to obtain and set their own key for continued operation post-course. |
-| Admin bearer token (`ADMIN_SECRET`) | Currently team-held; gates catalogue-management endpoints (`/admin/perfumes*`). Rotate before or at transfer. |
+Mark's own words from the 10 July review: *"Make the fixes we discussed and we'll
+take another look. Overall I like it so far — you've done solid work."* This is
+recorded as a positive but conditional assessment — not yet final acceptance. See
+[`reports/week6/sprint-review-summary.md`](../reports/week6/sprint-review-summary.md)
+for full meeting detail.
 
 ---
 
-## 2. Environment variables, configuration, and secrets
+## What has been transferred, delegated, or retained
 
-Full variable list and descriptions live in [`.env.example`](../.env.example) — copy it
-to `.env` and fill in real values; never commit `.env`. No secret values are reproduced
-here. Summary of what the customer needs to know about each group, without the values
-themselves:
-
-| Group | Variables | Who needs to hold this |
-|---|---|---|
-| Database | `DB_USER`, `DB_PASSWORD`, `DB_NAME` | Whoever operates the Postgres container — currently the team. |
-| LLM | `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL` | Whoever pays for OpenRouter usage — currently the team; should move to the customer for continued post-course operation. |
-| Telegram | `TELEGRAM_BOT_TOKEN`, `VITE_TG_BOT_NAME`, `TMA_BASE_URL` | Whoever controls the bot via `@BotFather` — currently the team. |
-| Web auth | `JWT_SECRET`, `WEB_ORIGIN` | Server operator; `JWT_SECRET` should be rotated on any ownership change since it signs all web session tokens. |
-| Admin | `ADMIN_SECRET` | Whoever manages the catalogue. Rotate before handing to a new operator. |
-| Payment | `PAYMENT_PROVIDER`, `YOOKASSA_SHOP_ID`, `YOOKASSA_SECRET_KEY` | Must be the customer's own YooKassa merchant credentials for real payments — see [§7](#7-payment-provider-activation). |
-| Deployment | `APP_HOST`, `APP_PORT` | Whoever owns the production server. |
-
-**Secret-handling rule the customer should keep following:** secrets live only in
-`.env` on the server, never in source control, never in chat/screenshots. If any
-credential is ever shared over an insecure channel (chat, email, screen share), rotate
-it immediately rather than treating the exposure as low-risk.
+| Item | Status |
+|------|--------|
+| GitLab repository access | Mark has agreed to add Misha (NeuroLife's technical contact) as **Owner** on the repository directly — this replaces a repository export/copy |
+| Telegram bot (`@aromatype_bot`) | Currently owned by the development team's BotFather registration. **Not yet transferred** — pending decision on whether NeuroLife will register a new bot under their own account or take over this one |
+| Production deployment | Currently running on a university-provided VM (`10.93.26.174`), accessible via a temporary `ngrok`-based HTTPS redirect for the TMA. **Not yet on customer-owned infrastructure** — pending domain and hosting decision from NeuroLife's side |
+| OpenRouter (LLM) API key | Currently using a personal/test key belonging to the development team. **Requested from Misha, not yet received** — Mark specifically instructed the team not to limit the request to the mini model variant |
+| Domain and HTTPS | **Requested from Misha, not yet received.** Currently blocked on this — the TMA cannot move off the temporary ngrok redirect until a real domain is provided |
+| Payment provider (Yookassa) | A full Yookassa API integration has been implemented (see `docs/architecture/adr/` for the relevant ADR) but has not been tested against a live API, since it requires a registered business account (ИП/ООО) that the development team does not have. **Retained as team-implemented, customer-activated** — see activation steps below |
 
 ---
 
-## 3. Setup, deployment, recovery, and verification steps
+## Configuration the customer must know about
 
-The customer (or whoever operates the server going forward) must be able to run these
-without team assistance. All commands are documented in [`README.md`](../README.md)
-under **Local development** and **Deployment** — summarized here:
+The following environment variables control the current deployment. **Do not commit
+real values for any of these to the repository** — they are documented here by name
+and purpose only.
 
-1. **First deploy:** copy `.env.example` → `.env`, fill in real values, then
-   `docker compose -f prod-compose.yml up --build -d`, then seed the catalogue via the
-   `/admin/perfumes/bulk` call shown in the README.
-2. **Subsequent deploys:** `git pull` then re-run the same `docker compose ... up --build -d`
-   command — no volume wipe needed for ordinary code changes.
-3. **Schema changes:** Postgres only runs `docker-entrypoint-initdb.d` migrations on
-   first container start against an empty volume. A new migration file added to
-   `backend/migrations/` requires either a manual `psql` run against the existing
-   database or a full volume recreation (`docker compose -f prod-compose.yml down -v`,
-   ⚠️ **this deletes all data** — back up first).
-4. **Verification after any deploy:** `GET /api/v1/health` should return `200` within
-   seconds; this is also the automated QRT-02 check (see
-   [docs/quality-requirement-tests.md](quality-requirement-tests.md)).
-5. **Recovery:** the Postgres volume (`postgres_data`) is the only stateful data.
-   Back it up regularly if this deployment is expected to hold real customer/order
-   data going forward — there is currently no automated backup job.
+| Variable | Purpose | Current status |
+|----------|---------|-----------------|
+| `TELEGRAM_BOT_TOKEN` | Authenticates the bot with Telegram's Bot API | Development team's token; ownership transfer pending |
+| `TMA_BASE_URL` | Public HTTPS URL the Telegram Mini App loads from | Currently a temporary ngrok URL; must be updated to the production domain once received |
+| `WEB_ORIGIN` | Public HTTPS URL of the web shop | Same as above |
+| `OPENROUTER_API_KEY` | Authenticates LLM requests (aroma type explanations) | Personal/test key; production key requested from Misha |
+| `JWT_SECRET` | Signs web-shop authentication tokens | Generated locally; should be rotated to a new secret value before customer-side production use |
+| `PAYMENT_PROVIDER` | Switches between `mock` (default, no real transactions) and `yookassa` (real transactions) | Currently `mock` |
+| `YOOKASSA_SHOP_ID` / `YOOKASSA_SECRET_KEY` | Required only when `PAYMENT_PROVIDER=yookassa` | Not set — see activation steps below |
+
+Full `.env.example` is in the repository root and lists every variable with inline
+comments explaining each one.
 
 ---
 
-## 4. Main documentation entry points
+## Setup, deployment, and verification steps
 
-| Need | Document |
-|---|---|
-| First-time orientation, stack, run instructions | [`README.md`](../README.md) |
-| This document — access, secrets, transition status | `docs/customer-handover.md` (this file) |
-| Full architecture (static/dynamic/deployment views, ADRs) | [`docs/architecture/README.md`](architecture/README.md) |
-| Testing strategy and coverage targets | [`docs/testing.md`](testing.md) |
-| Quality requirements and their automated tests | [`docs/quality-requirements.md`](quality-requirements.md), [`docs/quality-requirement-tests.md`](quality-requirement-tests.md) |
-| Sprint history and remaining planned work | [`docs/roadmap.md`](roadmap.md) |
-| Manual acceptance test scenarios | [`docs/user-acceptance-tests.md`](user-acceptance-tests.md) |
-| Team workflow / how changes get made | [`docs/development-process.md`](development-process.md) |
-| Hosted documentation site (all of the above, browsable) | linked from `README.md` |
-| AI coding agent conventions (if the customer continues development with AI tooling) | [`AGENTS.md`](../AGENTS.md) |
-| Human contributor workflow (branching, MR/review process) | [`CONTRIBUTING.md`](../CONTRIBUTING.md) |
-| Weekly Sprint reports (Sprint outcomes, trial-release/transition status over time) | [`reports/`](../reports/) |
+### Running the current deployment
 
----
+The product runs via Docker Compose (`docker-compose.yml` in the repository root):
 
-## 5. Is the current documentation sufficient for this handover level?
+```bash
+docker compose up -d --build
+```
 
-**Mostly — one known gap remains, tracked as follow-up work, not hidden.**
-`README.md` and `AGENTS.md` previously described an earlier product state (no
-web-shop orders, no payment flow, no aroma-type system); both were rewritten during
-Sprint 4 to reflect the actual current API surface (`/api/web/*` orders, payments,
-aroma-type, web auth) and current handover-related links, and `CONTRIBUTING.md` was
-created for the first time. `README.md`'s API reference and this document's §1–3
-should now be consistent current sources of truth.
+This starts four services: `db` (PostgreSQL), `server` (Go backend + Telegram bot),
+and `caddy` (reverse proxy / HTTPS termination).
 
-The remaining gap: **`docs/roadmap.md` has not yet been updated** for Sprint 4/5 and
-`MVP v3` — it still frames real payment integration as future/planned work rather than
-delivered. Scheduled to close before final transition in Week 7 (Assignment 6 Part 1,
-item 14).
+### Verifying it's healthy
 
-**Support still necessary at this handover level:** the team remains the primary
-operator of the production server and the only holder of the LLM/Telegram/admin
-credentials. Independent customer operation is not yet possible without either (a) a
-credential handoff plus the customer registering their own YooKassa/OpenRouter
-accounts, or (b) continued team-operated hosting.
+```bash
+curl https://<TMA_BASE_URL>/api/v1/health
+```
 
----
+Should return HTTP 200. Also check the bot responds to `/start` in Telegram.
 
-## 6. Known limitations
+### Activating the real payment provider (when ready)
 
-- No automated database backups on the production VM.
-- Real payments require the customer's own YooKassa merchant account (see §1); until
-  registered, checkout runs in mock mode with no real charges.
-- Schema migrations require manual intervention or volume recreation (no migration
-  runner) — risky for a database already holding real order data.
-- `internal/transport/http` test coverage and documentation currency gaps noted above
-  are tracked, not yet fully closed.
-
----
-
-## 7. Payment Provider Activation
-
-The checkout flow currently uses a mock payment provider (`PAYMENT_PROVIDER=mock`,
-the default) — orders can be created and "paid" end to end for demo and testing
-purposes, but no real payment processing occurs. A real YooKassa integration
-(`backend/internal/infrastructure/payment/yookassa.go`) is implemented per the
-official API docs and is ready to activate:
-
-1. Register a YooKassa merchant account (requires an ИП or ООО registration).
-2. Obtain `shop_id` and `secret_key` from the YooKassa dashboard.
-3. Set these environment variables on the production server:
+1. Register a Yookassa merchant account (requires ИП or ООО registration)
+2. Obtain `shop_id` and `secret_key` from the Yookassa dashboard
+3. Set on the production server:
    ```
    PAYMENT_PROVIDER=yookassa
    YOOKASSA_SHOP_ID=<your shop id>
    YOOKASSA_SECRET_KEY=<your secret key>
    ```
-4. Restart the backend service.
-5. Configure the webhook URL in your YooKassa dashboard to point to:
+4. Restart the backend service: `docker compose up -d --force-recreate server`
+5. Configure the webhook URL in the Yookassa dashboard to point to
    `https://<your-domain>/api/web/payments/webhook`
 
-If `PAYMENT_PROVIDER=yookassa` is set without valid credentials, the backend
-logs a warning at startup and falls back to the mock provider — it will never
-crash on missing payment config.
+The Yookassa integration has been implemented per official API documentation but has
+not been tested against a live API. Test thoroughly with small transactions before
+going fully live.
 
-### Why the webhook doesn't use IP allow-listing
+### Connecting a production domain (once received from Misha)
 
-YooKassa does not cryptographically sign webhook payloads, so the backend
-never trusts a webhook body directly. Instead, on every webhook call it
-re-fetches the authoritative payment status from YooKassa's
-`GET /v3/payments/{id}` before updating the order (see
-[ADR-005](architecture/adr/0005-yookassa-payment-provider.md)). This is
-stronger than an IP allow-list, which YooKassa does not commit to keeping
-stable, and requires no extra configuration to activate.
+1. Point a DNS A-record at the server's IP
+2. Update `Caddyfile` to use the real domain instead of the current IP/port block
+   (Caddy will automatically obtain a Let's Encrypt certificate)
+3. Update `TMA_BASE_URL` and `WEB_ORIGIN` in `.env` to `https://<domain>`
+4. Update the Mini App URL in BotFather (`/mybots` → this bot → Bot Settings → Menu Button)
+5. Restart all services
 
-The mock provider has no live webhook sender — the mock checkout page calls
-the same `/api/web/payments/webhook` endpoint directly with its own
-`provider_ref` once the user clicks "Pay", so switching providers requires no
-changes to the webhook handler itself.
+---
 
-We recommend testing the real integration thoroughly with YooKassa's published
-test cards (e.g. `5555 5555 5555 4444`, any future expiry/CVC) before taking
-real payments.
+## Main documentation entry points
+
+| Document | Purpose |
+|----------|---------|
+| [README.md](../README.md) | Repository front page — what the product is, how to access it |
+| [docs/architecture/README.md](./architecture/README.md) | System architecture (static/dynamic/deployment views, ADRs) |
+| [docs/development-process.md](./development-process.md) | Git workflow, branching, review process, configuration management |
+| [docs/roadmap.md](./roadmap.md) | Sprint-by-Sprint delivery history and remaining course-scope work |
+| [docs/definition-of-done.md](./definition-of-done.md) | Quality standard maintained throughout the project |
+| [docs/testing.md](./testing.md) | Testing strategy, coverage, CI status |
+| [Hosted documentation site](http://aromatype-86047c.pages.pg.innopolis.university) | All of the above, browsable |
+| [CONTRIBUTING.md](../CONTRIBUTING.md) | How to contribute code changes |
+| [AGENTS.md](../AGENTS.md) | Guidance for AI coding agents working in this repository |
+
+For day-to-day operation and troubleshooting, the backend logs
+(`docker compose logs server`) and the `/api/v1/health` endpoint are the first places
+to check if something isn't working.
+
+---
+
+## Known limitations at this handover point
+
+- No production domain yet — TMA relies on a temporary ngrok redirect
+- Payment provider is in mock mode — no real transactions are processed
+- Checkout email/phone fields did not surface validation errors clearly to the user;
+  a fix was scoped for Sprint 5 following the 10 July review
+- Search matches fragrance name/brand only, not scent notes or keywords
+- `internal/transport/http` test coverage is at 29.2%, marginally below the team's
+  30% threshold (documented, non-blocking exception)
+- Bot ownership (Telegram token) has not yet been transferred to NeuroLife
+
+---
+
+## Is the current documentation sufficient?
+
+As of 10 July 2026, Mark reviewed the handover documentation directly during the
+Sprint 4 Review and confirmed it covers what is required for the course assignment.
+He agreed to have Misha (technical contact) review it further for completeness once
+given repository access, rather than requesting additional content from the team at
+this time.
+
+**Support still necessary:** the team remains available through the end of Week 7 to
+answer questions, apply the domain/API-key configuration once received from Misha,
+and address the follow-up items listed above.

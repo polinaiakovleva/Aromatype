@@ -1,120 +1,111 @@
-# AGENTS.md — AromaType
+# Agent Guidance — AromaType
 
-Instructions for AI coding agents working in this repository.
-See `CLAUDE.md` for full project context, architecture, and implementation history.
-See `CONTRIBUTING.md` for the human contributor workflow (branch naming, MR/review
-process) — the same rules apply to agent-authored changes.
+This file gives AI coding agents (Claude Code or similar) the context needed to work
+safely and effectively in this repository. It complements
+[CONTRIBUTING.md](./CONTRIBUTING.md), which describes the human contribution workflow.
+
+---
+
+## Project summary
+
+AromaType is a fragrance recommendation platform consisting of a Telegram Mini App
+(TMA) and a web shop, sharing one Go backend and PostgreSQL database. Core feature:
+deterministic aroma-type classification (Amplifier/Transformer/Refiner/Reactor) from
+an 8-question survey, with an LLM used only to generate plain-language explanations
+— not for classification. See [docs/architecture/README.md](./docs/architecture/README.md)
+for the full system design.
+
+---
 
 ## Before making changes
 
-1. Read `CLAUDE.md` for project overview and architecture.
-2. Check `backend/internal/domain/` first — entities and errors live there
-   (`perfume.go`, `cart.go`, `order.go`, `aroma_type.go`, `user.go`, `survey.go`,
-   `errors.go`).
-3. Understand the clean-architecture dependency direction before adding imports:
-   `transport → usecase → domain`; `infrastructure → domain`.
-   Never import `transport` or `infrastructure` from `usecase` or `domain`.
-4. Two frontends share one backend: `frontend/src/tma/` (Telegram Mini App —
-   survey/recommendation flow) and `frontend/src/web/` (web shop — catalogue, cart,
-   checkout, orders, profile). Shared components live outside both; check which tree
-   a change belongs to before editing.
+1. **Read the relevant architecture view** under `docs/architecture/` if the change
+   touches system structure, a major flow, or deployment — don't guess at how
+   components connect.
+2. **Check for an existing pattern** before introducing a new one. This codebase has
+   established conventions for: gender/family fragrance matching
+   (`internal/usecase/perfume_families.go`), auth (`AuthContext.tsx` on web,
+   `TMA initData` verification on backend), and mode resolution between TMA/shop
+   contexts — extend these rather than writing parallel logic.
+3. **Check `docs/definition-of-done.md`** for the current completion standard,
+   including required test coverage and CI gates.
 
-## What to run to verify backend changes
+---
 
-```bash
-cd backend
-go build ./...   # must pass before committing
-go vet ./...     # must pass
-go test ./...    # run if tests exist for the changed package
-```
+## Critical safety notes for local development
 
-## What to run to verify frontend changes
+- **Never run the backend locally with a real `TELEGRAM_BOT_TOKEN` in `.env`** unless
+  intentionally testing bot behavior. `main.go` starts a real long-polling Telegram
+  bot instance whenever a token and `TMA_BASE_URL` are present, which will conflict
+  with the production bot's polling and cause silent failures there. Leave the token
+  empty for local backend runs.
+- **`go run` spawns a child process** that is not killed by `pkill` matching the
+  `go run` command pattern — kill by port instead: `lsof -ti:8080 | xargs kill`.
+- **Never run destructive Docker commands against the production VM**
+  (`10.93.26.174`) without explicit confirmation from the user — `docker compose down`
+  without care can remove volumes (including the production database). Prefer
+  read-only inspection (`docker ps`, `docker logs`, `git log`) unless a deployment is
+  explicitly requested.
+- **Do not commit real secrets** — `.env` is gitignored; only `.env.example` with
+  placeholder/commented values belongs in the repository.
 
-```bash
-cd frontend
-pnpm type-check  # tsc --noEmit — must pass
-pnpm build       # must succeed
-pnpm test        # vitest — run if tests exist for the changed component/page
-```
+---
 
-## Environment and secrets
+## Testing expectations
 
-- Never hard-code credentials, IPs, or tokens. All config is in environment variables
-  (see `.env.example` for the full list).
-- The production server IP (`APP_HOST`) must only appear in `.env`, never in source.
-- Do not commit `.env` — only `.env.example`.
-- Do not add fallback/default values for secrets in `config.go` — missing required
-  secrets should cause visible startup failures, not silent degraded behaviour. The
-  payment provider is an intentional exception: missing YooKassa credentials fall back
-  to the mock provider with a logged warning, by design (see `docs/customer-handover.md`).
+- Backend: `go test ./internal/... -v` and `staticcheck ./...` must pass
+- Frontend: `pnpm run test`, `pnpm run build`, `pnpm run type-check` must pass
+- New quality-relevant logic (e.g. scoring, filtering, matching) should have unit
+  tests; new user-facing flows spanning multiple components should have integration
+  tests — see [docs/testing.md](./docs/testing.md) for current coverage status per
+  module
+- Do not rely only on `jsdom`-based tests to verify Telegram WebView-specific
+  behavior (e.g. `localStorage` persistence across TMA navigation) — these have
+  caused real regressions that unit tests alone did not catch. Flag when a fix needs
+  real-device/real-Telegram verification rather than claiming it's resolved from
+  tests alone.
 
-## Docker
+---
 
-- `docker-compose.yml` is for **development only** (DB port exposed, no restart policy).
-- `prod-compose.yml` is for **production** (no exposed DB port, restart policies).
-- The `frontend/Dockerfile` build context must be the **repo root** (it needs `Caddyfile`).
-- The `backend/Dockerfile` build context is `./backend`.
+## When diagnosing bugs
 
-## Database and migrations
+Prefer root-cause diagnosis over symptom patching:
 
-- Schema lives in `backend/migrations/`, applied in order by Postgres's
-  `docker-entrypoint-initdb.d` — **only on first container start against an empty
-  volume**. A new migration file added after the volume already exists requires a
-  manual `psql` run or a full volume recreation; there is no migration runner.
-- Current migrations: `001_init.sql` (core schema) → `002_orders.sql` →
-  `003_order_delivery.sql` → `004_order_items.sql` (line items, replaces the earlier
-  one-perfume-per-order model) → `005_aroma_type.sql` → `006_aroma_type_gender.sql`.
-- Catalogue data: `perfumes.json` in repo root — seed via the admin bulk-create API
-  after first deploy (see `README.md`).
-- If the survey or catalogue endpoints return HTTP 500 immediately (sub-millisecond),
-  the `perfumes` table is likely empty. Seed it first.
+1. Reproduce locally first if possible (real browser via CDP/headless Chrome, not
+   only `jsdom`, for anything UI-navigation related)
+2. Check `git log` for recent changes to the affected files before assuming the bug
+   is new — several past regressions in this project were caused by earlier fixes
+   interacting badly, not by unrelated new bugs
+3. State clearly what you verified and how (e.g. "confirmed via curl", "reproduced
+   in headless Chrome with a real backend call") rather than asserting a fix without
+   having reproduced the original failure
+4. If you cannot reproduce a reported bug in your environment, say so explicitly and
+   explain what you checked, rather than assuming it's fixed
 
-## API conventions
+---
 
-- TMA/public routes under `/api/v1/`; web-shop routes (JWT-authenticated) under
-  `/api/web/`. Do not mix the two auth schemes — see `web_middleware.go` vs
-  `middleware.go` for how each resolves the caller's Telegram ID.
-- JSON in, JSON out. Error shape: `{ "detail": "..." }`.
-- Survey and catalogue endpoints are public. Cart/favourites/orders/aroma-type require
-  auth (Telegram `X-Telegram-Init-Data` header for TMA, JWT `Authorization: Bearer` for
-  web). Admin endpoints require `Authorization: Bearer <ADMIN_SECRET>`.
-- Orders are multi-item (`order_items` table, one order per checkout) — do not
-  reintroduce a one-perfume-per-order model.
+## Documentation that must stay current
 
-## Payment providers
+If your change affects any of the following, update the corresponding file in the
+same MR:
 
-- `internal/infrastructure/payment/` implements `usecase.PaymentProvider` twice: a
-  `mock` provider (default, no external calls, safe for demo/testing) and a real
-  `yookassa` provider. Selected via `PAYMENT_PROVIDER` env var.
-- Never trust a payment webhook body directly — always re-fetch authoritative status
-  from the provider (`GetPayment`) before mutating order state. See
-  [ADR-005](docs/architecture/adr/0005-yookassa-payment-provider.md).
-- Full activation steps for real payments: `docs/customer-handover.md` §7.
+| Change type | Update |
+|-------------|--------|
+| New/changed architecture, major flow, or deployment topology | `docs/architecture/` (relevant view) + ADR if it's a significant decision |
+| New/changed critical module or test coverage | `docs/testing.md` |
+| New/changed quality requirement or its verification | `docs/quality-requirements.md` + `docs/quality-requirement-tests.md` |
+| Change to setup, run, or deployment steps | `README.md`, `docs/customer-handover.md` |
+| Change to git/review workflow or configuration handling | `docs/development-process.md` |
+| User-visible change | `CHANGELOG.md` under `[Unreleased]` |
 
-## Caddyfile
+---
 
-- Do not remove the `response_header_timeout 180s` on `/api/*` — the LLM can take
-  up to 2 minutes to respond.
-- Security headers are set globally at the top of the `:80` block; do not duplicate
-  them per-route.
+## What not to do
 
-## What to avoid
-
-- Do not mock the database in tests if integration tests exist — use a real DB
-  (`backend/integration/`, gated on `TEST_DATABASE_URL`).
-- Do not change the `filterCandidates` stem length (5 runes) without testing against
-  Russian family names from `perfumes.json`.
-- Do not lower or skip any Assignment 4 QRT thresholds (200ms p95 latency, health
-  200, 401 on unauthenticated protected routes) — see `docs/quality-requirement-tests.md`.
-- Do not leave `internal/transport/http` coverage below 30% — add unit tests
-  (fake-repository pattern, see `handlers_unit_test.go`) for new handler code.
-
-## Where to find more
-
-| Need | Document |
-|---|---|
-| Full project context, architecture, implementation history | `CLAUDE.md` |
-| Human contributor workflow | `CONTRIBUTING.md` |
-| Access, secrets, transition/handover state | `docs/customer-handover.md` |
-| Architecture (static/dynamic/deployment views, ADRs) | `docs/architecture/README.md` |
-| Testing strategy and coverage targets | `docs/testing.md` |
+- Don't disable or relax CI quality gates to make a change pass — fix the underlying
+  issue or flag it explicitly for a human decision
+- Don't introduce a second LLM client or duplicate matching/filtering logic when an
+  existing one can be extended
+- Don't assume test-passing means production-correct for anything involving Telegram
+  WebView, browser navigation timing, or real external API behavior (LLM, payment
+  provider) — these have historically diverged from what unit tests show

@@ -1,8 +1,9 @@
 # Roadmap — AromaType
 
-This roadmap tracks the planned evolution of AromaType Sprint by Sprint. It links to
-issues and milestones for detail rather than duplicating the full backlog — see
-[`docs/user-stories.md`](./user-stories.md) for the current story index.
+This roadmap tracks AromaType's evolution Sprint by Sprint through the end of the
+course. It links to issues and milestones for detail rather than duplicating the
+full backlog — see [`docs/user-stories.md`](./user-stories.md) for the current story
+index.
 
 ---
 
@@ -29,56 +30,69 @@ issues and milestones for detail rather than duplicating the full backlog — se
 
 ---
 
-## Sprint 3 — Aroma Type System v2 + architecture documentation (current)
+## Sprint 3 — Aroma Type System v2 + architecture documentation ✅ Done
 
 - **Milestone:** [Sprint 3](https://gitlab.pg.innopolis.university/n.ionov/aromatype/-/milestones/3)
 - **Dates:** 29 June 2026 — 5 July 2026
 - **Sprint Goal:** Deliver a scientifically-grounded aroma type classification system
   (MVP v2), document the system's architecture (static, dynamic, deployment views and
   ADRs), and respond to Sprint 2 customer feedback on survey methodology and checkout.
-- **Focus / expected outcome:** Replace the ad-hoc survey scoring with a deterministic,
-  research-based classification (see `aroma_type_research.pdf`), keep the LLM off the
-  classification critical path (used only for explanation text), add gender-aware
-  fragrance filtering, paginate the catalogue, and produce the Assignment 5 maintained
-  architecture documentation set.
-- **Planned items:** [Sprint 3 board](https://gitlab.pg.innopolis.university/n.ionov/aromatype/-/boards?milestone_title=Sprint+3) —
-  aroma type scoring engine, LLM explainer, catalogue match markers, gender filtering,
-  checkout completion, static/dynamic/deployment architecture views, ADR-001–004,
-  `docs/development-process.md`, hosted documentation site.
-
-### MVP v2 scope delivered this Sprint
-
-- Deterministic aroma type classification (Amplifier / Transformer / Refiner / Reactor)
-  from 8 survey questions, decoupled from the LLM
-- LLM used only for generating the plain-language explanation and family
-  recommendations, not for classification — improves availability (QR-03 dependency
-  reduced)
-- Concrete fragrance recommendations matched by family + gender, reusing the existing
-  catalogue matching logic
-- "Match your aroma type" visual markers on catalogue cards
-- Aroma type persistence with a "Retake test" option
-- Catalogue pagination (40 items/page) with infinite scroll and state persistence
-  across navigation
-- Bot welcome message with generated logo and WebApp deep-link buttons (survey / shop)
-- Checkout payment stub (US-20)
+- **Outcome (MVP v2 delivered):**
+  - Deterministic aroma type classification (Amplifier / Transformer / Refiner /
+    Reactor) from 8 survey questions, decoupled from the LLM
+  - LLM used only for generating the plain-language explanation and family
+    recommendations, not for classification — improves availability
+  - Concrete fragrance recommendations matched by family + gender, reusing the
+    existing catalogue matching logic
+  - "Match your aroma type" visual markers on catalogue cards
+  - Aroma type persistence with a "Retake test" option
+  - Catalogue pagination (40 items/page) with infinite scroll and navigation-persistent
+    state
+  - Bot welcome message with generated logo and WebApp deep-link buttons (survey / shop)
+  - Checkout payment stub (US-20)
+  - Full architecture documentation (static/dynamic/deployment views, ADR-001–004),
+    `docs/development-process.md`, hosted documentation site
 
 ---
 
-## MVP v3 — Real payment integration + retention features (next)
+## Sprint 4 (Week 6) — Trial release + transition readiness ✅ Done
 
-**Status:** Planned, not yet started
+- **Milestone:** [Sprint 4](https://gitlab.pg.innopolis.university/n.ionov/aromatype/-/milestones/4)
+- **Dates:** 6 July 2026 — 12 July 2026
+- **Sprint Goal:** Deliver a stable trial/handover-candidate release, review the
+  customer-facing documentation set with Mark, and respond to Sprint 3 Review
+  feedback (checkout input validation, search).
+- **Outcome:**
+  - Checkout input validation feedback for invalid email/phone
+  - `docs/customer-handover.md`, `CONTRIBUTING.md`, `AGENTS.md` created
+  - Root `README.md` rewritten as the project's real front page
+  - Customer (Mark) reviewed the product live and the handover documentation on
+    10 July 2026 — see [`reports/week6/sprint-review-summary.md`](../reports/week6/sprint-review-summary.md)
+  - Handover status at end of Sprint 4: **Ready for independent use, Accepted with
+    follow-up items** — pending a production domain and LLM API key from the
+    customer's technical contact (Misha)
 
-| Story | Title |
-|-------|-------|
-| US-10 | View recommendation history |
-| US-18 | View order history |
-| US-21 | Loading and error states |
-| — | Real payment provider integration behind the existing checkout stub |
-| — | Close the `internal/transport/http` coverage gap (29.2% → 30%+) |
+---
 
-Depends on a payment provider decision with the client (Mark / NeuroLife). The US-20
-checkout stub will be replaced with a real provider integration in this phase without
-requiring UI changes.
+## Sprint 5 (Week 7) — Final transition + MVP v3 (in progress)
+
+- **Milestone:** [Sprint 5](https://gitlab.pg.innopolis.university/n.ionov/aromatype/-/milestones/5)
+- **Dates:** 13 July 2026 — 19 July 2026
+- **Sprint Goal:** Complete the actual transition to NeuroLife — connect the
+  production domain and LLM API key once received, confirm repository access for
+  Misha, close remaining Sprint 4 follow-up items, and deliver MVP v3 as the final
+  course version.
+- **Planned items:**
+  - Configure production domain and OpenRouter API key (pending delivery from Misha)
+  - Confirm Misha's repository Owner access
+  - Search improvement (scent note/keyword matching) — lower priority, time-permitting
+  - Final customer confirmation of transition outcome and handover level
+
+This is the final Sprint for the course. Work beyond this point (e.g. real payment
+provider activation, order/recommendation history) depends entirely on NeuroLife's
+own decisions after course completion and is intentionally not planned in detail
+here — see [`docs/customer-handover.md`](./customer-handover.md) for what has been
+handed off as ready-to-activate versus what remains as a customer decision.
 
 ---
 
@@ -90,19 +104,20 @@ requiring UI changes.
 | US-08 (removed): Share recommendation card | Not confirmed by client |
 | US-09 (removed): Survey for gift recipient | No confirmed demand |
 | US-12 (removed): Sample ordering | Requires logistics out of course scope |
+| US-10, US-18: Recommendation/order history | Not reached within the course timeline; noted as a customer follow-up option, not committed |
+| Real Yookassa activation | Implemented and ready, but requires the customer to register a business account — outside the team's control and outside the course's scope to complete |
 
 ---
 
-## Continuing quality and architecture work
+## Course-end state
 
-- Quality requirements, QRTs, CI checks, and coverage thresholds established in
-  Sprint 2 remain active and are extended, not replaced, in Sprint 3 (see
-  [docs/testing.md](./testing.md)).
-- Architecture documentation introduced in Sprint 3
-  ([docs/architecture/README.md](./architecture/README.md)) must be kept current as
-  the product evolves — the Definition of Done requires it for future architecturally
-  significant changes.
-- MVP version is tracked per-issue via `mvp-v1` / `mvp-v2` labels in GitLab.
-- Known infrastructure debt: dev/prod `docker-compose` network configuration has
-  diverged (see [docs/architecture/README.md](./architecture/README.md) deployment
-  notes); reconciling this is recommended before adding further containers.
+By the end of Sprint 5, AromaType reaches its final course version, MVP v3. All
+quality gates, tests, and architecture documentation established from Assignment 4
+onward remain active. Final handover level and customer-confirmation status are
+recorded in [`docs/customer-handover.md`](./customer-handover.md) and
+[`reports/week7/README.md`](../reports/week7/README.md).
+
+Known carried-over items at course end:
+- `internal/transport/http` test coverage at 29.2%, documented exception
+- Dev/prod `docker-compose` network configuration divergence, documented in
+  [docs/architecture/README.md](./architecture/README.md)
