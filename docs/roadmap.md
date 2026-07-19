@@ -68,31 +68,30 @@ index.
   - Root `README.md` rewritten as the project's real front page
   - Customer (Mark) reviewed the product live and the handover documentation on
     10 July 2026 — see [`reports/week6/sprint-review-summary.md`](../reports/week6/sprint-review-summary.md)
-  - Handover status at end of Sprint 4: **Ready for independent use, Accepted with
-    follow-up items** — pending a production domain and LLM API key from the
-    customer's technical contact (Misha)
 
 ---
 
-## Sprint 5 (Week 7) — Final transition + MVP v3 (in progress)
+## Sprint 5 (Week 7) — Final transition + MVP v3 ✅ Done
 
 - **Milestone:** [Sprint 5](https://gitlab.pg.innopolis.university/n.ionov/aromatype/-/milestones/5)
 - **Dates:** 13 July 2026 — 19 July 2026
 - **Sprint Goal:** Complete the actual transition to NeuroLife — connect the
-  production domain and LLM API key once received, confirm repository access for
-  Misha, close remaining Sprint 4 follow-up items, and deliver MVP v3 as the final
-  course version.
-- **Planned items:**
-  - Configure production domain and OpenRouter API key (pending delivery from Misha)
-  - Confirm Misha's repository Owner access
-  - Search improvement (scent note/keyword matching) — lower priority, time-permitting
-  - Final customer confirmation of transition outcome and handover level
+  production domain and LLM API key, confirm repository access for Misha, close
+  remaining Sprint 4 follow-up items, and deliver MVP v3 as the final course version.
+- **Outcome:**
+  - Production domain and OpenRouter API key connected and configured
+  - Misha (NeuroLife's technical contact) confirmed as GitLab repository Owner
+  - Final transition-confirmation call held with Mark on 15 July 2026 — see
+    [`reports/week7/sprint-review-summary.md`](../reports/week7/sprint-review-summary.md)
+  - **Final handover level: Ready for independent use. Final customer-confirmation
+    status: Accepted.**
+  - MVP v3 released as the final course version
 
-This is the final Sprint for the course. Work beyond this point (e.g. real payment
+This was the final Sprint for the course. Work beyond this point (e.g. real payment
 provider activation, order/recommendation history) depends entirely on NeuroLife's
-own decisions after course completion and is intentionally not planned in detail
-here — see [`docs/customer-handover.md`](./customer-handover.md) for what has been
-handed off as ready-to-activate versus what remains as a customer decision.
+own decisions after course completion — see
+[`docs/customer-handover.md`](./customer-handover.md) for what has been handed off
+as ready-to-activate versus what remains as a customer decision.
 
 ---
 
@@ -111,13 +110,16 @@ handed off as ready-to-activate versus what remains as a customer decision.
 
 ## Course-end state
 
-By the end of Sprint 5, AromaType reaches its final course version, MVP v3. All
+AromaType reached its final course version, MVP v3, at the end of Sprint 5. All
 quality gates, tests, and architecture documentation established from Assignment 4
-onward remain active. Final handover level and customer-confirmation status are
-recorded in [`docs/customer-handover.md`](./customer-handover.md) and the Week 7
-report (`reports/week7/README.md`, to be created).
+onward remain active. The final handover level (**Ready for independent use**) and
+customer-confirmation status (**Accepted**) are recorded in
+[`docs/customer-handover.md`](./customer-handover.md) and
+[`reports/week7/README.md`](../reports/week7/README.md).
 
 Known carried-over items at course end:
 - `internal/transport/http` test coverage at 29.2%, documented exception
 - Dev/prod `docker-compose` network configuration divergence, documented in
   [docs/architecture/README.md](./architecture/README.md)
+- Payment provider remains in mock mode; real Yookassa activation is a customer
+  decision post-course, per `docs/customer-handover.md`

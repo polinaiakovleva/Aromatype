@@ -11,6 +11,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [3.0.0] — 2026-07-19 (Final course release — MVP v3)
+
+### Added — Production Transition
+
+- Connected the production domain and configured HTTPS, replacing the previous
+  temporary redirect
+- Configured the production OpenRouter API key, replacing the development/test key
+- Granted the customer's technical contact (Misha) Owner access to the repository
+
+### Docs
+
+- Finalized `docs/customer-handover.md` with the confirmed final handover level
+  (Ready for independent use) and customer-confirmation status (Accepted)
+- Updated `docs/roadmap.md` to record Sprint 5 completion and final course-end state
+- Updated environment variable status in the handover documentation to reflect
+  production configuration (domain, API key)
+
+### Notes
+
+This is the final release of AromaType for the course. The customer (NeuroLife)
+gave explicit final confirmation on 15 July 2026 that the delivered product and
+documentation are accepted, with the only remaining action being the (completed)
+transfer of repository access. See `reports/week7/README.md` and
+`docs/customer-handover.md` for full transition detail.
+
+The real Yookassa payment integration remains in mock mode by default; activating
+it with a live merchant account is a customer decision post-course (see
+`docs/customer-handover.md`).
+
+---
+
 ## [2.1.0] — 2026-07-12 (Week 6 trial / handover-candidate release)
 
 ### Added

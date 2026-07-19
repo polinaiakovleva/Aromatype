@@ -8,6 +8,17 @@ fragrances from the catalogue — in Russian, in plain language. The web shop ad
 browsing, cart, favourites, checkout, and order payment on top of the same backend
 and user accounts.
 
+## Current status
+
+AromaType is in the **customer transition phase** (Assignment 6, Sprint 4/5). The
+product is functionally complete and has been reviewed live with the customer
+(NeuroLife). Two items are pending on the customer's side before final handover: a
+production domain and a production LLM API key — the current deployment uses a
+temporary redirect and a personal API key in the meantime. Payment is in mock/test
+mode; a real Yookassa integration is implemented and ready to activate once the
+customer registers a merchant account. Full detail:
+[docs/customer-handover.md](docs/customer-handover.md).
+
 ## Access
 
 | | |
@@ -37,6 +48,13 @@ currently deployed and who operates it.
 | Payments | YooKassa (test mode) with a mock provider for demo/testing |
 | Reverse proxy | Caddy 2 |
 | Containers | Docker, Docker Compose |
+
+## Architecture at a glance
+
+![Deployment view](docs/architecture/deployment-view/deployment-diagram.svg)
+
+Full architecture documentation (static, dynamic, and deployment views, plus ADRs):
+[docs/architecture/README.md](docs/architecture/README.md).
 
 ## Project structure
 
@@ -99,7 +117,8 @@ descriptions and secret-handling guidance: [docs/customer-handover.md](docs/cust
 git clone <repo-url>
 cd AromaType
 cp .env.example .env
-# edit .env and fill in real values
+# edit .env and fill in real values — leave TELEGRAM_BOT_TOKEN empty for local
+# runs unless you specifically need to test bot behaviour (see AGENTS.md)
 
 # 2. Start services
 docker compose up --build -d
