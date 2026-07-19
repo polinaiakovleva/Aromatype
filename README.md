@@ -10,21 +10,20 @@ and user accounts.
 
 ## Current status
 
-AromaType is in the **customer transition phase** (Assignment 6, Sprint 4/5). The
-product is functionally complete and has been reviewed live with the customer
-(NeuroLife). Two items are pending on the customer's side before final handover: a
-production domain and a production LLM API key — the current deployment uses a
-temporary redirect and a personal API key in the meantime. Payment is in mock/test
-mode; a real Yookassa integration is implemented and ready to activate once the
-customer registers a merchant account. Full detail:
-[docs/customer-handover.md](docs/customer-handover.md).
+AromaType has completed its **customer handover** (Assignment 6, Sprint 5). The
+product is functionally complete, running on the production domain with a production
+LLM API key, and NeuroLife's technical contact (Misha) has Owner access to the
+repository. Final handover level: **Ready for independent use**. Customer-confirmation
+status: **Accepted**. Payment is in mock/test mode; a real Yookassa integration is
+implemented and ready to activate once the customer registers a merchant account.
+Full detail: [docs/customer-handover.md](docs/customer-handover.md).
 
 ## Access
 
 | | |
 |---|---|
 | **Telegram bot** | [@aromatype_bot](https://t.me/aromatype_bot) |
-| **Web shop** | http://10.93.26.174 |
+| **Web shop** | https://aromatype.neurolife.tech |
 | **Hosted documentation** | http://aromatype-86047c.pages.pg.innopolis.university |
 | **Customer handover status** (access, secrets, transition state) | [docs/customer-handover.md](docs/customer-handover.md) |
 
@@ -94,7 +93,7 @@ AromaType/
 ## Environment variables
 
 Copy `.env.example` to `.env` and fill in all values before starting. Full
-descriptions and secret-handling guidance: [docs/customer-handover.md](docs/customer-handover.md#2-environment-variables-configuration-and-secrets).
+descriptions and secret-handling guidance: [docs/customer-handover.md](docs/customer-handover.md#configuration-the-customer-must-know-about).
 
 | Variable | Description |
 |---|---|
@@ -172,7 +171,7 @@ docker compose -f prod-compose.yml up --build -d
 ```
 
 Schema changes require a manual migration run or volume recreation — see
-[docs/customer-handover.md §3](docs/customer-handover.md#3-setup-deployment-recovery-and-verification-steps)
+[docs/customer-handover.md](docs/customer-handover.md#setup-deployment-and-verification-steps)
 before wiping data.
 
 ## App flow

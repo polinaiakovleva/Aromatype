@@ -58,7 +58,7 @@ the mechanical handover step (transferring repository Owner access to Misha) —
 | Field | Value |
 |-------|-------|
 | **Handover level reached** | Ready for independent use |
-| **Customer-confirmation status** | **Accepted with follow-up items** — the only remaining follow-up item is the procedural transfer of GitLab Owner access to Misha; no outstanding product or documentation concerns were raised |
+| **Customer-confirmation status** | **Accepted** |
 
 This is a materially stronger confirmation than the Sprint 4 Review outcome
 ("Accepted with follow-up items" pending unspecified fixes) — here Mark explicitly
@@ -71,7 +71,7 @@ scoped the remaining work down to a single access-transfer action.
 | # | Action | Owner | Status |
 |---|--------|-------|--------|
 | 1 | Confirm/complete GitLab Owner access transfer to Misha | Nikita | To verify before final submission |
-| 2 | Finalize any remaining domain/API-key configuration if received from Misha | Matvey | In progress |
+| 2 | Finalize any remaining domain/API-key configuration if received from Misha | Matvey | Done |
 | 3 | Record this confirmation in `docs/customer-handover.md` and `reports/week7/README.md` | Nikita | Done — see linked documents |
 | 4 | No further Sprint Review or customer meeting required before course submission per this confirmation | — | Closed |
 

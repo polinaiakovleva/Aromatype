@@ -9,6 +9,7 @@ exclude = [
   "https://gitlab.pg.innopolis.university",
   "pages.pg.innopolis.university",
   "https://openrouter.ai/api",
+  "https://aromatype.neurolife.tech",
 ]
 
 max_retries = 3

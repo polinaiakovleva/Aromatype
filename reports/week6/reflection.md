@@ -60,8 +60,8 @@ pass" result for TMA-navigation-related changes.
   report — this blocks moving off the temporary ngrok redirect and off the personal
   OpenRouter key, and is a hard dependency for full transition completion in Week 7.
 - **Checkout input validation** (email/phone) was identified as a gap during the
-  customer review and is scoped for Sprint 5 rather than fixed in time for this
-  report.
+  customer review and was fixed the same Sprint, shipped in the `[2.1.0]` trial
+  release covered by this report.
 - **Search limitations** (name/brand only, no note/keyword matching) were flagged by
   Mark as lower priority but remain unaddressed.
 - **Payment/routing regressions took longer to fully resolve than expected** — the
@@ -79,7 +79,7 @@ pass" result for TMA-navigation-related changes.
 | Finding | Planned action | Affected artifacts |
 |---------|---------------|-------------------|
 | Domain/API key pending | Matvey to follow up directly with Misha early in Week 7; do not block other Sprint 5 work waiting on this | `docs/customer-handover.md`, Sprint 5 issues |
-| Checkout validation gap | Fix scoped and prioritized for Sprint 5 | Sprint 5 backlog |
+| Checkout validation gap | Fixed same Sprint, included in the `[2.1.0]` release | `CHANGELOG.md`, `reports/week6/README.md` |
 | Search limitation | Address only if time allows after higher-priority transition work | Sprint 5 backlog (lower priority) |
 | Payment/routing fragility | Keep the AGENTS.md guidance about real-device testing for TMA navigation in place; consider a lighter-weight mode-determination mechanism if further issues surface | `AGENTS.md`, `docs/architecture/` |
 | Bot ownership transfer unclear | Raise explicitly with Mark at the Week 7 meeting (confirmed for Monday, 11:00) | `docs/customer-handover.md` |
